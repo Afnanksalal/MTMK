@@ -20,7 +20,8 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 - Dataset survey finished, 10 open sets selected, all downloaded into `data/` (62 GB, not committed) and audited. See `datasets/AUDIT.md` and `data/STATUS.txt`.
 - NHANES lab files (HbA1c etc.) were added because the first download had no E3 label (D11).
 - Schema units and clock rules are fixed (D12). Licence stance is paper only (D13).
-- No loaders, features, splits, or training code exist yet.
+- Adapters, frozen splits, masked TCN, baselines A to C and CCD exist and ran once (see `docs/RESULTS.md`). CCD did not beat confidence ranking on these data.
+- Windows are fixed-context to stop mask leakage (D14). Check `scripts/mask_control.py` after any adapter change.
 
 ## The four tensor contracts
 
@@ -45,14 +46,12 @@ Canonical channel order: rmssd, sdnn, rhr, skin_temp, spo2, activity, circadian,
 
 ## Next steps in order
 
-1. Write adapters per dataset into the per-head slot order in `docs/DESIGN.md`, with unit tags and the 0.9 to 1.1 g assertion on converted ACC.
-2. Cleaning: RR validity, HR range, temp spikes, SpO2 warm-up, sleep epoch aggregation.
-3. Windowing per head, masks, frozen subject-grouped splits.
-4. Robust scaling, train only, per unit group.
-5. Baselines: zero-fill, mean impute, mask-aware without deferral.
-6. CCD head, risk-coverage evaluation, ECE, AURC.
-7. Edge export and latency check.
-8. Paper.
+1. Subject-level cross-validation for E1, E2, E2act (test sets are 2 to 4 subjects).
+2. Decide how to treat the weak CCD result: larger data (Sleep-EDF EEG variant, DREAMT), a different selection design, or report as a negative result.
+3. Add stale-value and quantisation scenarios.
+4. Sleep-EDF EEG-only variant and an external-validation run (BIDMC for HRV reliability).
+5. TFLite export and 10 ms latency check.
+6. Paper.
 
 ## Rules that must not drift
 

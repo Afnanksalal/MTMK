@@ -62,11 +62,11 @@ def tensors(P, idx, M, variant):
     return torch.from_numpy(x), torch.from_numpy(Mi.astype(np.float32))
 
 
-def _loss(P, variant, out, y):
+def _loss(P, variant, out, y, target_cov=0.8):
     logits, s = out
     if P.kind == "cls":
         if variant == "CCD":
-            return selective_loss(logits, s, y)
+            return selective_loss(logits, s, y, target_cov=target_cov)
         return F.cross_entropy(logits, y)
     ok = torch.isfinite(y)
     return F.mse_loss(logits[ok], y[ok])
@@ -95,7 +95,7 @@ def predict(net, P, idx, M, variant, bs=512):
     return lg, (torch.cat(sels) if sels else None)
 
 
-def train(P, variant, seed, epochs=40, lr=2e-3, bs=64, hidden=32, log=None):
+def train(P, variant, seed, epochs=40, lr=2e-3, bs=64, hidden=32, target_cov=0.8):
     torch.manual_seed(seed)
     rng = np.random.RandomState(seed)
     net = Net(variant, P.C, P.n_cls, hidden=hidden)
@@ -117,7 +117,7 @@ def train(P, variant, seed, epochs=40, lr=2e-3, bs=64, hidden=32, log=None):
             x, m = tensors(P, j, Mb, variant)
             y = _targets(P, j)
             opt.zero_grad()
-            loss = _loss(P, variant, net(x, m), y)
+            loss = _loss(P, variant, net(x, m), y, target_cov)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 2.0)
             opt.step()
@@ -134,7 +134,14 @@ def train(P, variant, seed, epochs=40, lr=2e-3, bs=64, hidden=32, log=None):
             if bad >= 8:
                 break
     net.load_state_dict(best_state)
-    return net, {"val_loss": best, "epochs": ep + 1, "params": n_params(net)}
+    info = {"val_loss": best, "epochs": ep + 1, "params": n_params(net)}
+    if variant == "CCD":
+        lg, s = predict(net, P, va, Mval, variant)
+        p = torch.softmax(lg, 1).numpy()
+        yv = P.y[va]
+        _, info["val_aurc"] = metrics.risk_coverage(s.numpy(), p.argmax(1) == yv)
+        info["target_cov"] = target_cov
+    return net, info
 
 
 def temperature(lg, y):
@@ -180,7 +187,7 @@ def evaluate_cls(P, nets, scenarios):
         lg, s = predict(nets["CCD"], P, te, M, "CCD")
         p = torch.softmax(lg, 1).numpy()
         row["CCD"] = metrics.summarise(p, y, s.numpy())
-        row["CCD"]["mean_selection"] = float(s.mean())
+        row["CCD"]["mean_selection"] = float(torch.sigmoid(s).mean())
         res[sc] = row
     return res
 

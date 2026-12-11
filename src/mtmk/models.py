@@ -72,7 +72,7 @@ class Net(nn.Module):
         logits = self.head(f)
         if self.variant == "CCD":
             pres = m.mean(dim=1)                 # [B, C] fraction of steps observed
-            s = torch.sigmoid(self.sel(torch.cat([f, pres], dim=1))).squeeze(-1)
+            s = self.sel(torch.cat([f, pres], dim=1)).squeeze(-1)   # selection logit
             return logits, s
         return logits, None
 
@@ -81,10 +81,15 @@ def n_params(model):
     return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
-def selective_loss(logits, s, y, target_cov=0.8, lam=32.0, aux=0.5):
-    """SelectiveNet-style: selective risk + coverage penalty + auxiliary CE on all samples."""
+def selective_loss(logits, slogit, y, target_cov=0.8, lam=32.0, aux=0.5):
+    """SelectiveNet: selective risk + two-sided coverage constraint + auxiliary CE.
+
+    The two-sided penalty (cov - target)^2 keeps the selection score from saturating at 1,
+    which a one-sided hinge allows. Ranking at test time uses the logit.
+    """
+    s = torch.sigmoid(slogit)
     ce = F.cross_entropy(logits, y, reduction="none")
     cov = s.mean()
     risk = (ce * s).sum() / (s.sum() + 1e-8)
-    pen = lam * torch.clamp(target_cov - cov, min=0.0) ** 2
+    pen = lam * (target_cov - cov) ** 2
     return risk + pen + aux * ce.mean()

@@ -9,7 +9,7 @@ This is a separate research project from Nyvra. No product code, no clinical cla
 - Dataset survey and link verification: 2026-12-11.
 - Core open datasets: downloaded, checksum-verified where a checksum exists, and audited (`datasets/AUDIT.md`). 62 GB in `data/`, not committed.
 - Design, decisions, and handoff brief: written.
-- Code: not started.
+- Code: adapters, splits, masked TCN, baselines A to C and CCD run on E1 to E4 (`docs/RESULTS.md`). TFLite export and latency are not done.
 
 ## Docs
 
@@ -24,6 +24,9 @@ This is a separate research project from Nyvra. No product code, no clinical cla
 | `datasets/audit_probe.py` | Read-only facts probe behind the audit |
 | `docs/codebooks/` | CDC NHANES PAXHR codebooks for both cycles |
 | `requirements-audit.txt` | Pinned packages for the probe |
+| `docs/RESULTS.md`, `docs/RESULTS_TABLES.md` | First results, limits, leakage notes |
+| `results/` | Raw per-seed and summary JSON |
+| `tests/test_invariants.py` | Param cap, split disjointness, mask-only-removes, no thyroid head |
 | `configs/schema.json` | Channel registry, per-head slot order, unit rules, label mappings (machine-readable twin of DESIGN) |
 | `configs/datasets.json` | Dataset to head map, licence, checksum type |
 | `scripts/check_data.py` | Confirms `data/` matches the audit and configs; run it after any download |
@@ -36,8 +39,8 @@ mtmk/
   docs/
   datasets/
   data/                 # downloaded data, not committed
-  src/mtmk/             # adapters, cleaning, windows, splits (to build)
-  scripts/              # check_data.py now; build dataset, run experiments (to build)
+  src/mtmk/             # adapters, splits, missingness, masked TCN, experiment runner
+  scripts/              # check_data, build_windows, run_experiments, mask_control, make_results_md
   configs/              # schema.json, datasets.json now; scenario configs (to build)
 ```
 

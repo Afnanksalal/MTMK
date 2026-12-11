@@ -1,0 +1,14 @@
+{
+ "E1": {
+  "mask_only_auroc_macro": 0.4686756695685267
+ },
+ "E2": {
+  "mask_only_auroc": 0.5
+ },
+ "E2act": {
+  "mask_only_auroc": 0.7226204128440367
+ },
+ "E3": {
+  "mask_only_auroc": 0.48815446503704607
+ }
+}

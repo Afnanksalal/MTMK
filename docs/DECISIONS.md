@@ -42,3 +42,12 @@ Per-channel unit tags, WESAD E4 counts converted to g by dividing by 64 (PPG-DaL
 
 ### D13. Licences
 The work is a paper only, with no product and no commercialisation. Non-commercial terms (WESAD, PPG-DaLiA) are compatible. Obligations: cite every dataset, do not redistribute raw data in this repo (`data/` is ignored), keep attribution for ODC-By and CC BY sets. Reason: all ten core datasets permit research publication. Consequence: any later product use must re-check WESAD and PPG-DaLiA terms.
+
+### D14. Fixed-context windows
+E1, E2 and E2act windows all carry the same number of observed bins (E1 48 bins, E2 and E2act 3 bins) and the rest is NaN padding. Reason: variable left padding encodes time since recording start and leaked labels (E2 100 percent, E1 mask-only AUROC 0.71). Consequence: the tensor contracts stay `[120,8]` and `[24,7]`, but effective context is shorter than the nominal 10 h and 2 h. `scripts/mask_control.py` must stay near 0.5 for tasks without informative missingness.
+
+### D15. CCD definition and selection
+CCD is a mask-aware TCN plus a selection head g(features, per-channel presence rate). Loss: SelectiveNet selective risk plus a two-sided coverage constraint plus 0.5 times auxiliary cross-entropy. Target selective coverage is picked per seed on validation AURC from {0.5, 0.8, 0.95}. Ranking at test uses the selection logit. Reason: a one-sided penalty saturated the score. Baselines rank by max softmax probability. The first CCD version was run and inspected before this change; that is disclosed in RESULTS.md.
+
+### D16. Framework and scope of this pass
+PyTorch on CPU instead of Keras/TFLite, so the TFLite export and latency check from DESIGN section 8 is still open. Nyvra architectures were re-implemented (causal dilated residual TCN, pooling, dropout) without synthetic data, thyroid expert, metabolic formula, scalers or app contracts.

@@ -21,6 +21,7 @@ CFG = {
     "E3": ("cls", "E3"), "E4": ("reg", "E4"),
 }
 SEEDS = [0, 1, 2]
+CCD_TARGETS = [0.5, 0.8, 0.95]
 
 
 def agg(runs):
@@ -49,6 +50,18 @@ def main(tasks):
         for seed in SEEDS:
             nets = {}
             for v in (("A", "B", "C", "CCD") if kind == "cls" else ("A", "B", "C")):
+                if v == "CCD":
+                    # target selective coverage chosen on validation AURC, never on test
+                    cands = []
+                    for c0 in CCD_TARGETS:
+                        net, inf = X.train(P, v, seed, target_cov=c0)
+                        info.append({"seed": seed, "variant": f"CCD@{c0}", **inf})
+                        cands.append((inf["val_aurc"], c0, net, inf))
+                        print(task, "seed", seed, "CCD", c0, inf, round(time.time() - t0), "s", flush=True)
+                    best = min(cands, key=lambda c: c[0])
+                    nets[v] = best[2]
+                    info.append({"seed": seed, "variant": "CCD", "chosen_target_cov": best[1]})
+                    continue
                 nets[v], inf = X.train(P, v, seed)
                 info.append({"seed": seed, "variant": v, **inf})
                 print(task, "seed", seed, v, inf, round(time.time() - t0), "s", flush=True)
