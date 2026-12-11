@@ -23,13 +23,24 @@ Nominal channels, in fixed order, with units:
 
 Nominal set = this order. Every dataset adapter writes into these slots and leaves the rest NaN. The mask is derived mechanically from NaN.
 
+Derived channels used by E1 only, registered after the nominal eight: c8 movement_var (g^2, from activity), c9 resp_proxy (unitless, from ECG or chest/oro-nasal respiration), c10 tod_sin (unitless -1 to 1).
+
+### Unit and clock rules (decided 2026-12-11, see D11 and D12)
+
+- Every adapter writes the unit it converted to. The manifest CSV carries a `unit_tag` per channel. A channel is never written in a unit other than the registry unit, except as below.
+- activity (g): Axivity (CAPTURE-24) and SleepAccel are already in g. Empatica E4 wrist ACC (WESAD, PPG-DaLiA) is converted from raw counts with `g = counts / 64`. RespiBAN chest ACC is already in g and is not used for activity.
+- activity from NHANES is in MIMS units (`PAXMTSH`) and has no valid conversion to g. It is written to c5 with `unit_tag=mims`. Standardisation statistics are fit per `unit_tag` group on the train split, so g and MIMS values are never pooled in one median/IQR. A model trained on both groups sees robust z-scores only.
+- tod_sin and circadian are NaN when the source has no absolute clock. SleepAccel timestamps are relative to PSG start, so both stay NaN. They are never rebuilt from recording-relative time.
+- Rectal temperature (Sleep-EDF) is not skin_temp. It stays out of c3.
+- NHANES sleep-wake minutes are algorithm output. They may fill sleep_duration only with `unit_tag=algo`, and never count as a PSG label.
+
 ## 2. Four heads, unchanged shapes
 
 | Head | Input | Output | Label source |
 |---|---|---|---|
 | E1 sleep | `[N, 120, 8]`, 5-min steps, 10 h | 4-class stage probs | SleepAccel PSG; Sleep-EDF PSG |
 | E2 state/trend | `[N, 24, 7]`, 5-min steps, 2 h | 0 to 1 score + 6 components | WESAD/PPG-DaLiA state proxy (stress vs baseline, activity class) |
-| E3 drift | `[N, 30, 1]`, daily | z-score, severity, sustained | NHANES cardiometabolic outcome, 7 real days padded to 30 with mask |
+| E3 drift | `[N, 30, 1]`, daily | z-score, severity, sustained | NHANES HbA1c group (`LBXGH` from `GHB_G/H`): below 5.7 percent vs 5.7 and above, adults only. Population-level label, not a diagnosis. 7 real days padded to 30 with mask |
 | E4 personal trend | `[N, 168, 6]`, hourly, 7 days | next-day channel baselines | self-supervised: forecast next-day mean per channel |
 
 The thyroid head is removed. The study is general temporal trend and change modeling, not disease-specific.
@@ -40,6 +51,15 @@ Channel subsets per head:
 - E2: rmssd, rhr, skin_temp, spo2, activity, circadian, sleep_duration.
 - E3: daily trend score only, computed as a documented deterministic function of available channels. The mask records which channels fed it.
 - E4: rmssd, rhr, sleep_duration, skin_temp, circadian, activity.
+
+Fixed slot order per head (index = last tensor axis):
+
+| Head | Slots, in order |
+|---|---|
+| E1 `[120,8]` | 0 rhr, 1 rmssd, 2 sdnn, 3 activity, 4 movement_var, 5 skin_temp, 6 resp_proxy, 7 tod_sin |
+| E2 `[24,7]` | 0 rmssd, 1 rhr, 2 skin_temp, 3 spo2, 4 activity, 5 circadian, 6 sleep_duration |
+| E3 `[30,1]` | 0 daily trend score |
+| E4 `[168,6]` | 0 rmssd, 1 rhr, 2 sleep_duration, 3 skin_temp, 4 circadian, 5 activity |
 
 Channel renaming is done in the adapter, never in the model.
 

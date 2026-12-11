@@ -1,6 +1,6 @@
 # Dataset manifest
 
-Surveyed and link-checked 2026-12-11. Status values are live HTTP responses from that day. Nothing here is downloaded unless `CORE` is marked.
+Surveyed and link-checked 2026-12-11. Status values are live HTTP responses from that day. Nothing here is downloaded unless `CORE` is marked. NHANES lab files (GHB, GLU, BMX, BPX, both cycles) were added on 2026-12-11 for the E3 label.
 
 ## Core set (open, no DUA, downloading)
 

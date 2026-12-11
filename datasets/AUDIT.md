@@ -1,17 +1,17 @@
 # Dataset audit
 
-Audited 2026-12-11 on the files in `data/` (62 GB, 76 GB free). Facts come from file headers, label files and `datasets/audit_probe.py` (read-only, no features, no imputation). Download status per dataset is in `data/STATUS.txt`.
+Audited 2026-12-11 on the files in `data/` (62 GB, 76 GB free). NHANES lab files were added afterwards. Facts come from file headers, label files and `datasets/audit_probe.py` (read-only, no features, no imputation). Download status per dataset is in `data/STATUS.txt`.
 
 ## Blocking findings
 
-1. **E3 drift has no label on disk.** The design names "NHANES cardiometabolic outcome". The six NHANES files are demographics (`DEMO_G/H`) and accelerometer (`PAXHD`, `PAXHR`) only. No glucose, HbA1c, BMI, blood pressure or lipid file was downloaded. E3 cannot be trained or evaluated until the outcome files are added and a target is chosen. Not downloaded, because it is outside this session's scope.
+1. **E3 drift label (resolved).** The first download had no outcome file. `data/nhanes-labs` now holds `GHB`, `GLU`, `BMX`, `BPX` for both cycles (8 files, 8.1 MB). E3 uses HbA1c group, see D11. Adults with PAXHR and HbA1c: 4,706 (2011-12) and 4,965 (2013-14). HbA1c at or above 6.5: 525 and 529; 5.7 to 6.5: 1,325 and 1,279. Fasting glucose overlaps with PAXHR for only 2,725 and 2,771 participants.
 2. **Manifest differs from the real contents** (none stops a download, all affect the paper text):
    - PTB-XL has 21,799 records and 18,869 patients, not 21,837.
    - SleepAccel is 2.2 GB on disk, not 0.56 GB (includes 125 files across heart_rate, motion, steps, labels). Its own `LICENSE.txt` is ODC-By 1.0, not "none stated".
    - WESAD is 17 GB unpacked (2.25 GB zip). PPG-DaLiA is 23 GB unpacked (each subject stores the signals twice, as `.pkl` and `.h5`).
    - NHANES has hourly summaries only. There is no 80 Hz raw data and no minute file.
    - CAPTURE-24 is 6.9 GB; licence confirmed as CC BY 4.0 on the ORA record.
-3. **Unit mismatch for the `activity` slot (g).** NHANES activity is MIMS units (`PAXMTSH`), not g. The WESAD and PPG-DaLiA wrist ACC is raw E4 counts (1/64 g per E4 documentation). An adapter must convert or the paper must state it.
+3. **Unit mismatch for the `activity` slot (g), resolved in the schema.** E4 counts are converted with `g = counts / 64`. NHANES MIMS stays its own unit group with per-group standardisation. See DESIGN section 1 and D12.
 
 No download failed. No checksum mismatched. No licence found forbids research use or publication.
 
@@ -20,6 +20,7 @@ No download failed. No checksum mismatched. No licence found forbids research us
 | Dataset | Files | Size | Checksum |
 |---|---|---|---|
 | nhanes | 6 | 269 MB | none published; local `SHA256LOCAL.txt` written |
+| nhanes-labs | 8 | 8.1 MB | none published; local `SHA256LOCAL.txt` written |
 | mitdb | 705 | 107 MB | PASS 704/704 (SHA256SUMS.txt) |
 | bidmc | 484 | 209 MB | PASS 483/483 |
 | cinc2017 | 83 | 1.4 GB | none published; `unzip -t` OK |
@@ -71,8 +72,8 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 ### NHANES 2011-12 (G) and 2013-14 (H)
 - Present: `DEMO_G` 9,756 and `DEMO_H` 10,175 participants; `PAXHD` 7,821 and 8,913; `PAXHR_G` 1.31 M hourly rows for 6,917 participants; `PAXHR_H` 1.48 M rows for 7,776. Median 193 hourly rows per participant (about 8 days).
 - Channels in `PAXHR`: hourly summaries, e.g. `PAXMTSH` (MIMS), `PAXAISMH`, `PAXVMH`, `PAXTMH`, wear and sleep-wake minute counts (`PAXWWMH`, `PAXSWMH`, `PAXNWMH`), `PAXQFH` quality flag. Variable meanings are taken from names; the codebook was not downloaded.
-- Labels: none. Demographics only (age 0 to 80, sex, ethnicity). Sleep-wake minutes are algorithm output, not PSG.
-- Heads: **E3 weak and blocked** (no outcome). **E4 weak** (hourly activity only, 168 steps fit one week). Missing: rmssd, sdnn, rhr, skin_temp, spo2, circadian. Sleep duration could only be an algorithmic proxy.
+- Labels: demographics (age 0 to 80, sex, ethnicity) in the main files. Outcome labels are in `data/nhanes-labs`: HbA1c `LBXGH` (6,145 and 6,643 non-null), fasting glucose `LBXGLU` (3,033 and 3,172), BMI/body measures, blood pressure. Sleep-wake minutes are algorithm output, not PSG.
+- Heads: **E3 weak** (HbA1c group label, activity input only). **E4 weak** (hourly activity only, 168 steps fit one week). Missing: rmssd, sdnn, rhr, skin_temp, spo2, circadian. Sleep duration could only be an algorithmic proxy.
 - Licence: public domain (CDC/NCHS).
 
 ### CAPTURE-24
@@ -110,13 +111,16 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 |---|---|---|---|
 | E1 sleep | yes (PSG) | SleepAccel (wearable), Sleep-EDF (EEG-only) | no HRV, no skin_temp, no spo2, no clock time in SleepAccel |
 | E2 state/trend | proxy only (stress, activity) | WESAD, PPG-DaLiA | no spo2, no sleep_duration, circadian near-empty, ACC units |
-| E3 drift | **no** | NHANES (inputs only) | outcome files not on disk |
+| E3 drift | yes (HbA1c group, NHANES labs) | NHANES | activity only; weak 7-to-30 padding |
 | E4 personal trend | self-supervised, no external label needed | NHANES hourly, CAPTURE-24 (partial) | activity channel only, units differ |
 
 ## Publication restrictions
 
+The project is a paper only. There is no product and no commercialisation (D13). Every licence below permits that.
+
 - ODC-By 1.0 (attribution): SleepAccel, Sleep-EDF, BIDMC, CinC 2017, MIT-BIH.
 - CC BY 4.0: PTB-XL, CAPTURE-24.
 - Public domain: NHANES.
-- WESAD and PPG-DaLiA: manifest says non-commercial; no licence text ships with the data. Fine for a paper, not for product use. Verify wording at the source before citing.
+- WESAD and PPG-DaLiA: manifest says non-commercial, which a paper satisfies. No licence text ships with the archives, so the paper cites the original sources and does not redistribute the data.
+- Do not commit raw data. `data/` is git-ignored.
 - PhysioNet citation requirements apply to every PhysioNet set.

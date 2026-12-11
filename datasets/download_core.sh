@@ -13,7 +13,7 @@
 #     and checksum result
 #
 # Usage: ./download_core.sh [dataset ...]
-#   dataset names: nhanes mitdb bidmc cinc2017 sleepaccel wesad ppg-dalia
+#   dataset names: nhanes nhanes-labs mitdb bidmc cinc2017 sleepaccel wesad ppg-dalia
 #                  sleep-edfx ptb-xl capture24
 #   no arguments = download the whole core set in waves
 set -uo pipefail
@@ -199,6 +199,30 @@ download_nhanes() {
   record nhanes "files=$files_n size=$(size_of "$DATA/nhanes") checksum=UNVERIFIED(no published sum; local SHA256LOCAL.txt)"
 }
 
+# NHANES lab/exam files that supply the E3 outcome label: glycohemoglobin
+# (GHB, HbA1c), fasting glucose (GLU), body measures (BMX), blood pressure (BPX).
+download_nhanes_labs() {
+  local base="https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public"
+  local out f n rc=0
+  mkdir -p "$DATA/nhanes-labs"
+  log "start nhanes-labs"
+  for n in GHB BMX BPX GLU; do
+    for c in G H; do
+      [ "$c" = G ] && f="2011/DataFiles/${n}_G.XPT" || f="2013/DataFiles/${n}_H.XPT"
+      out="$DATA/nhanes-labs/$(basename "$f")"
+      if [ -s "$out" ]; then log "have nhanes-labs $(basename "$f")"
+      elif ! fetch "$base/$f" "$out"; then fail nhanes-labs "download $(basename "$f")"; rc=1; continue
+      fi
+      head -c 80 "$out" | grep -q 'HEADER RECORD' || { fail nhanes-labs "bad XPT header $(basename "$f")"; rc=1; }
+    done
+  done
+  [ "$rc" -ne 0 ] && return 1
+  ( cd "$DATA/nhanes-labs" && sha256sum ./*.XPT > SHA256LOCAL.txt )
+  touch "$DATA/nhanes-labs/.verified"
+  ok nhanes-labs
+  record nhanes-labs "files=$(find "$DATA/nhanes-labs" -maxdepth 1 -name '*.XPT' | wc -l) size=$(size_of "$DATA/nhanes-labs") checksum=UNVERIFIED(no published sum; local SHA256LOCAL.txt)"
+}
+
 download_mitdb()     { install_physionet mitdb     "https://physionet.org/content/mitdb/get-zip/1.0.0/" yes; }
 download_bidmc()     { install_physionet bidmc     "https://physionet.org/content/bidmc/get-zip/1.0.0/" yes; }
 download_sleep_edfx(){ install_physionet sleep-edfx "https://physionet.org/content/sleep-edfx/get-zip/1.0.0/" yes; }
@@ -233,7 +257,7 @@ if [ ${#ONLY[@]} -eq 0 ]; then
   # mirror), so it gets its own lane instead of blocking everything else.
   ( run_one bidmc ) &
   (
-    run_one nhanes; run_one mitdb; run_one cinc2017
+    run_one nhanes; run_one nhanes-labs; run_one mitdb; run_one cinc2017
     run_one sleepaccel; run_one wesad; run_one ppg-dalia
     run_one sleep-edfx; run_one ptb-xl; run_one capture24
   ) &
