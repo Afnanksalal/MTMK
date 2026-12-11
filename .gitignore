@@ -1,0 +1,12 @@
+data/
+*.zip
+*.xpt
+*.edf
+*.dat
+*.hea
+*.pkl
+*.npz
+*.tflite
+__pycache__/
+.venv/
+*.log
