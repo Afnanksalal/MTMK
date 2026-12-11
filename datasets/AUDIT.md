@@ -1,0 +1,122 @@
+# Dataset audit
+
+Audited 2026-12-11 on the files in `data/` (62 GB, 76 GB free). Facts come from file headers, label files and `datasets/audit_probe.py` (read-only, no features, no imputation). Download status per dataset is in `data/STATUS.txt`.
+
+## Blocking findings
+
+1. **E3 drift has no label on disk.** The design names "NHANES cardiometabolic outcome". The six NHANES files are demographics (`DEMO_G/H`) and accelerometer (`PAXHD`, `PAXHR`) only. No glucose, HbA1c, BMI, blood pressure or lipid file was downloaded. E3 cannot be trained or evaluated until the outcome files are added and a target is chosen. Not downloaded, because it is outside this session's scope.
+2. **Manifest differs from the real contents** (none stops a download, all affect the paper text):
+   - PTB-XL has 21,799 records and 18,869 patients, not 21,837.
+   - SleepAccel is 2.2 GB on disk, not 0.56 GB (includes 125 files across heart_rate, motion, steps, labels). Its own `LICENSE.txt` is ODC-By 1.0, not "none stated".
+   - WESAD is 17 GB unpacked (2.25 GB zip). PPG-DaLiA is 23 GB unpacked (each subject stores the signals twice, as `.pkl` and `.h5`).
+   - NHANES has hourly summaries only. There is no 80 Hz raw data and no minute file.
+   - CAPTURE-24 is 6.9 GB; licence confirmed as CC BY 4.0 on the ORA record.
+3. **Unit mismatch for the `activity` slot (g).** NHANES activity is MIMS units (`PAXMTSH`), not g. The WESAD and PPG-DaLiA wrist ACC is raw E4 counts (1/64 g per E4 documentation). An adapter must convert or the paper must state it.
+
+No download failed. No checksum mismatched. No licence found forbids research use or publication.
+
+## Verification summary
+
+| Dataset | Files | Size | Checksum |
+|---|---|---|---|
+| nhanes | 6 | 269 MB | none published; local `SHA256LOCAL.txt` written |
+| mitdb | 705 | 107 MB | PASS 704/704 (SHA256SUMS.txt) |
+| bidmc | 484 | 209 MB | PASS 483/483 |
+| cinc2017 | 83 | 1.4 GB | none published; `unzip -t` OK |
+| sleepaccel | 126 | 2.2 GB | PASS 125/125 (bundled SHA256SUMS.txt, checked after download) |
+| wesad | 76 | 17 GB | none published; archive SHA-256 in STATUS.txt |
+| ppg-dalia | 76 | 23 GB | none published; archive SHA-256 in STATUS.txt |
+| sleep-edfx | 399 | 8.2 GB | PASS 398/398 |
+| ptb-xl | 87,204 | 3.2 GB | PASS 87,203/87,203 |
+| capture24 | 153 | 6.9 GB | none published; archive SHA-256 in STATUS.txt |
+
+"Unverified" means no publisher checksum exists. Those archives passed `unzip -t`, and the files were not altered after extraction.
+
+## Per dataset
+
+Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 personal trend `[168,6]`. Nominal slots: c0 rmssd, c1 sdnn, c2 rhr, c3 skin_temp, c4 spo2, c5 activity, c6 circadian, c7 sleep_duration.
+
+### SleepAccel
+- Present: 31 subjects. Per subject: `heart_rate`, `motion`, `steps`, `labels`.
+- Channels: Apple Watch heart rate (bpm, irregular timestamps, about 1 per 5 s), 3-axis acceleration (g, about 50 Hz; e.g. 982,000 lines for one subject), steps.
+- Time axis is seconds relative to the PSG start (recording begins days before it for some subjects). No wall-clock time.
+- Labels: 30 s PSG epochs, 27,211 total. 0 wake 2,429; 1 N1 1,821; 2 N2 12,954; 3 N3 3,329; 4 N4 356; 5 REM 5,884; -1 unscored 438.
+- Heads: **E1** (the only wearable-to-PSG set). Fills rhr, activity, movement_var.
+- Missing: rmssd, sdnn (no RR, HR only), skin_temp, spo2, resp_proxy, and tod_sin/circadian (no clock time).
+- Licence: ODC-By 1.0 (attribution).
+
+### Sleep-EDF Expanded
+- Present: 153 cassette nights (78 subjects), 44 telemetry nights (22 subjects). Total 197 nights, 100 subjects. PSG `.edf` plus Hypnogram `.edf` for each.
+- Cassette channels: EEG Fpz-Cz and Pz-Oz (uV, 100 Hz), EOG horizontal (uV, 100 Hz), oro-nasal respiration (1 Hz), submental EMG (uV, 1 Hz), rectal temperature (degC, 1 Hz), event marker.
+- Telemetry channels: EEG Fpz-Cz, Pz-Oz, EOG, EMG (all 100 Hz), marker. No respiration, no temperature.
+- Labels (R&K, 30 s): W 4,461; 1 7,292; 2 8,171; 3 4,820; 4 1,462; R 1,953; "?" 174 (unscored/movement). Counts are annotation entries, not epochs.
+- Heads: **E1, EEG-only variant** only. No HR, HRV, SpO2 or wrist motion exist, so almost all eight slots are NaN. Respiration (cassette only) could feed resp_proxy. Rectal temperature must not be placed in skin_temp.
+- Licence: ODC-By 1.0.
+
+### WESAD
+- Present: 15 subjects (S2 to S17, no S1 or S12). Each has `.pkl`, `_E4_Data.zip`, `_respiban.txt`, `_quest.csv`, `_readme.txt`.
+- Wrist (Empatica E4): BVP 64 Hz, EDA 4 Hz, TEMP 4 Hz (degC), ACC 32 Hz. E4 zip also has `IBI.csv`, `HR.csv`. Chest (RespiBAN, 700 Hz): ECG, EDA, EMG, Temp, Resp, ACC.
+- Labels per sample at 700 Hz: 0 transient, 1 baseline, 2 stress, 3 amusement, 4 meditation, 5 to 7 ignore. S2 counts: 1,589,000 / 826,000 / 507,500 / 260,400 / 557,200.
+- Heads: **E2** (stress vs baseline proxy). Fills rmssd and rhr (from IBI/BVP), skin_temp, activity.
+- Missing: spo2, sleep_duration, circadian (single short lab session, clock time present but not a daily rhythm).
+- Licence: no licence file in the archive. The manifest records scientific non-commercial use. Confirm the exact text on the source page before publication.
+
+### PPG-DaLiA
+- Present: 15 subjects (S1 to S15). Each has `.pkl`, `.h5`, `_E4.zip`, `_activity.csv`, `_quest.csv`.
+- Channels: wrist BVP 64 Hz, EDA 4, TEMP 4, ACC 32; chest ECG, EDA, EMG, Temp, Resp, ACC at 700 Hz.
+- Labels: activity id 0 to 8 (4 Hz, 36,848 samples for S1) with named segments in `_activity.csv`; reference heart rate per 8 s window, 2 s shift (4,603 windows for S1); R-peaks.
+- Heads: **E2** (activity-class proxy). No stress label exists. Same filled and missing slots as WESAD.
+- Licence: none in archive. Manifest says non-commercial. Confirm before publication.
+
+### NHANES 2011-12 (G) and 2013-14 (H)
+- Present: `DEMO_G` 9,756 and `DEMO_H` 10,175 participants; `PAXHD` 7,821 and 8,913; `PAXHR_G` 1.31 M hourly rows for 6,917 participants; `PAXHR_H` 1.48 M rows for 7,776. Median 193 hourly rows per participant (about 8 days).
+- Channels in `PAXHR`: hourly summaries, e.g. `PAXMTSH` (MIMS), `PAXAISMH`, `PAXVMH`, `PAXTMH`, wear and sleep-wake minute counts (`PAXWWMH`, `PAXSWMH`, `PAXNWMH`), `PAXQFH` quality flag. Variable meanings are taken from names; the codebook was not downloaded.
+- Labels: none. Demographics only (age 0 to 80, sex, ethnicity). Sleep-wake minutes are algorithm output, not PSG.
+- Heads: **E3 weak and blocked** (no outcome). **E4 weak** (hourly activity only, 168 steps fit one week). Missing: rmssd, sdnn, rhr, skin_temp, spo2, circadian. Sleep duration could only be an algorithmic proxy.
+- Licence: public domain (CDC/NCHS).
+
+### CAPTURE-24
+- Present: 151 participants (99 F, 52 M; age bands 18-29: 43, 30-37: 37, 38-52: 37, 53+: 34), one `P###.csv.gz` each, plus `metadata.csv` and `annotation-label-dictionary.csv`.
+- Channels: wrist accelerometer x, y, z at 100 Hz (g), Axivity AX3. P001 has 10,020,001 rows (about 28 h).
+- Labels: free-text annotation (206 strings) mapped to 10-class Willetts (sleep, sitting, standing, walking, household-chores, manual-work, bicycling, sports, vehicle, mixed) and 4-class Walmsley (sleep, sedentary, light, moderate-vigorous). Sleep comes from a diary, not PSG.
+- Heads: **E4 partial** (about 24 h per person, so not 168 steps). Fills activity only. All other slots NaN. Not usable for E1.
+- Licence: CC BY 4.0 (ORA record).
+
+### PTB-XL 1.0.3
+- Present: 21,799 records, 18,869 patients, 12 leads at 100 Hz (`records100`) and 500 Hz (`records500`), 10 s each. `strat_fold` 1 to 10.
+- Labels: 71 SCP diagnostic codes (top: SR 16,748; NORM 9,514). Demographics: age, sex, height, weight.
+- Heads: none of the four. Auxiliary ECG lead-dropout study only. No HRV channel is stored; it would be derived.
+- Licence: CC BY 4.0.
+
+### BIDMC
+- Present: 53 records of 8 min (60,001 samples at 125 Hz): RESP, PLETH, V, AVR, II. Numerics (`*n`): HR, PULSE, RESP, SpO2 at 1 Hz (481 s). Breath annotations.
+- Heads: none. External validation for HRV reliability only. ICU patients (hospital domain).
+- Licence: ODC-By 1.0 with a PhysioNet note that files are modified copies.
+
+### CinC 2017
+- Present: 8,528 recordings inside `training2017.zip` (8,528 `.hea` plus `.mat`), single lead, 300 Hz, 9,000 samples shown for A00001 (ADC units, 1000 per mV). Participant entries (`sources/`) and `REFERENCE-v0` to `v3`. The zip is kept nested; unpack on use.
+- Labels (REFERENCE-v3): N 5,076; A 758; O 2,415; ~ 279 (noisy).
+- Heads: none. Single-lead rhythm and quality reference.
+- Licence: dataset ODC-By 1.0; contributor sources under CC BY 3.0.
+
+### MIT-BIH Arrhythmia
+- Present: 48 records (47 patients), 2 leads, 360 Hz, 30 min (650,000 samples), beat annotations (`.atr`).
+- Heads: none. Beat-level RR reference.
+- Licence: ODC-By 1.0 (PhysioNet page; no licence file in the folder).
+
+## Head coverage summary
+
+| Head | Label present | Datasets that can fill it | Main gaps |
+|---|---|---|---|
+| E1 sleep | yes (PSG) | SleepAccel (wearable), Sleep-EDF (EEG-only) | no HRV, no skin_temp, no spo2, no clock time in SleepAccel |
+| E2 state/trend | proxy only (stress, activity) | WESAD, PPG-DaLiA | no spo2, no sleep_duration, circadian near-empty, ACC units |
+| E3 drift | **no** | NHANES (inputs only) | outcome files not on disk |
+| E4 personal trend | self-supervised, no external label needed | NHANES hourly, CAPTURE-24 (partial) | activity channel only, units differ |
+
+## Publication restrictions
+
+- ODC-By 1.0 (attribution): SleepAccel, Sleep-EDF, BIDMC, CinC 2017, MIT-BIH.
+- CC BY 4.0: PTB-XL, CAPTURE-24.
+- Public domain: NHANES.
+- WESAD and PPG-DaLiA: manifest says non-commercial; no licence text ships with the data. Fine for a paper, not for product use. Verify wording at the source before citing.
+- PhysioNet citation requirements apply to every PhysioNet set.
