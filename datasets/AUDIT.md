@@ -11,7 +11,7 @@ Audited 2026-12-11 on the files in `data/` (62 GB, 76 GB free). NHANES lab files
    - WESAD is 17 GB unpacked (2.25 GB zip). PPG-DaLiA is 23 GB unpacked (each subject stores the signals twice, as `.pkl` and `.h5`).
    - NHANES has hourly summaries only. There is no 80 Hz raw data and no minute file.
    - CAPTURE-24 is 6.9 GB; licence confirmed as CC BY 4.0 on the ORA record.
-3. **Unit mismatch for the `activity` slot (g), resolved in the schema.** E4 counts are converted with `g = counts / 64`. NHANES MIMS stays its own unit group with per-group standardisation. See DESIGN section 1 and D12.
+3. **Unit mismatch for the `activity` slot (g), resolved in the schema.** WESAD E4 counts are converted with `g = counts / 64` (verified: median magnitude 63 counts). PPG-DaLiA `.pkl` wrist ACC is already in g (verified: median 1.0), so it is not converted. NHANES MIMS stays its own unit group with per-group standardisation. See DESIGN section 1 and D12.
 
 No download failed. No checksum mismatched. No licence found forbids research use or publication.
 
@@ -58,7 +58,7 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 - Present: 15 subjects (S2 to S17, no S1 or S12). Each has `.pkl`, `_E4_Data.zip`, `_respiban.txt`, `_quest.csv`, `_readme.txt`.
 - Wrist (Empatica E4): BVP 64 Hz, EDA 4 Hz, TEMP 4 Hz (degC), ACC 32 Hz. E4 zip also has `IBI.csv`, `HR.csv`. Chest (RespiBAN, 700 Hz): ECG, EDA, EMG, Temp, Resp, ACC.
 - Labels per sample at 700 Hz: 0 transient, 1 baseline, 2 stress, 3 amusement, 4 meditation, 5 to 7 ignore. S2 counts: 1,589,000 / 826,000 / 507,500 / 260,400 / 557,200.
-- Heads: **E2** (stress vs baseline proxy). Fills rmssd and rhr (from IBI/BVP), skin_temp, activity.
+- Heads: **E2** (stress vs baseline proxy). Fills rmssd and rhr (from IBI/BVP), skin_temp, activity. Wrist ACC is raw E4 counts (1/64 g).
 - Missing: spo2, sleep_duration, circadian (single short lab session, clock time present but not a daily rhythm).
 - Licence: no licence file in the archive. The manifest records scientific non-commercial use. Confirm the exact text on the source page before publication.
 
