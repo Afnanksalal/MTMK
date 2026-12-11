@@ -29,7 +29,7 @@ Derived channels used by E1 only, registered after the nominal eight: c8 movemen
 
 - Every adapter writes the unit it converted to. The manifest CSV carries a `unit_tag` per channel. A channel is never written in a unit other than the registry unit, except as below.
 - activity (g): Axivity (CAPTURE-24) and SleepAccel are already in g. Empatica E4 wrist ACC (WESAD, PPG-DaLiA) is converted from raw counts with `g = counts / 64`. RespiBAN chest ACC is already in g and is not used for activity.
-- activity from NHANES is in MIMS units (`PAXMTSH`) and has no valid conversion to g. It is written to c5 with `unit_tag=mims`. Standardisation statistics are fit per `unit_tag` group on the train split, so g and MIMS values are never pooled in one median/IQR. A model trained on both groups sees robust z-scores only.
+- activity from NHANES is the hourly MIMS sum (`PAXMTSH`, confirmed in the CDC codebook). The adapter writes MIMS per valid minute (`PAXMTSH / PAXVMH`) and NaN where `PAXVMH` is 0. MIMS has no valid conversion to g. It is written to c5 with `unit_tag=mims`. Standardisation statistics are fit per `unit_tag` group on the train split, so g and MIMS values are never pooled in one median/IQR. A model trained on both groups sees robust z-scores only.
 - tod_sin and circadian are NaN when the source has no absolute clock. SleepAccel timestamps are relative to PSG start, so both stay NaN. They are never rebuilt from recording-relative time.
 - Rectal temperature (Sleep-EDF) is not skin_temp. It stays out of c3.
 - NHANES sleep-wake minutes are algorithm output. They may fill sleep_duration only with `unit_tag=algo`, and never count as a PSG label.
