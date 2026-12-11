@@ -11,7 +11,7 @@ Baselines **A** zero-fill, **B** median-fill, **C** mask-aware (values plus mask
 | E1 | SleepAccel | 4-class PSG stage at window end | 4 | 53 |
 | E2 | WESAD | stress vs baseline | 2 | 37 |
 | E2act | PPG-DaLiA | dynamic vs static activity | 2 | 141 |
-| E3 | NHANES 2011-14 | HbA1c ≥ 5.7 percent (adults) | 2,878 (two cycles) | 1,439 |
+| E3 | NHANES 2011-14 | HbA1c ≥ 5.7 percent (adults) | 1,439 (two cycles) | 1,439 |
 | E4 | NHANES 2011-14 | next-day mean of activity and algorithmic sleep | 1,396 | 1,396 |
 
 ## Findings
@@ -26,7 +26,7 @@ Baselines **A** zero-fill, **B** median-fill, **C** mask-aware (values plus mask
 3. **E1 is barely above the majority class.** Accuracy 0.62 vs 0.58 for always predicting "light". AUROC about 0.75 at full channels, about 0.55 at 25 percent. Only three channels exist (rhr, activity, movement_var).
 4. **E3 is weak by construction.** AUROC 0.62 from a single daily activity score. Age is not an input, so part of this is an age effect. Not a diagnostic result.
 5. **E4 beats persistence, but missingness barely matters.** MAE for activity 0.12 (models) vs 0.29 (persistence); sleep 0.17 vs 0.19. A, B and C are within 0.01 of each other, because only two channels are measured and the weekly rhythm survives dropout.
-6. **Selective coverage penalty.** The selection score is not the same as channel coverage, but at these sizes CCD gives no demonstrated gain over a simple confidence ranking or over a presence-only gate (C_gate, which matches C on E1 and E3).
+6. **Presence-only gate.** Ranking by channel presence alone (C_gate) matches C on E1 and E3, so a presence signal by itself adds nothing beyond confidence on these data. CCD, which also sees presence, shows no demonstrated gain over either.
 
 ## Leakage found and fixed (reported on purpose)
 
