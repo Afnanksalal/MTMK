@@ -23,6 +23,16 @@ BIN_MIN = 5
 MIN_BEATS = 10
 MIN_CONTEXT_MIN = 10
 
+# Leakage control. WESAD sessions (~90 min) are shorter than the 2 h window, so left
+# padding would encode time since session start, and the protocol order (baseline
+# before stress) would then leak the label through the mask. Every WESAD window
+# therefore carries the same fixed context (3 bins = 15 min), identical NaN padding
+# for all labels. PPG-DaLiA uses the same fixed 15 min context: with a full 2 h
+# requirement almost every window falls in the late, mostly static part of the session
+# and one class is left.
+WESAD_CONTEXT_BINS = 3
+DALIA_CONTEXT_BINS = 3
+
 
 def _ibi(zip_path):
     z = zipfile.ZipFile(zip_path)
@@ -72,13 +82,13 @@ def build_series(acc_g, temp, ibi_t, ibi, minute_label, n_min):
     return act_min, tmp_min
 
 
-def windows_from(acc_g, temp, ibi_t, ibi, minute_label, pos_classes, neg_classes):
+def windows_from(acc_g, temp, ibi_t, ibi, minute_label, pos_classes, neg_classes, context_bins):
     """Yield (x [24,7], y, end_minute). Label rule: >= 4 of the last 5 minutes in one valid class."""
     n_min = len(minute_label)
     bt, bibi = _clean_ibi(ibi_t, ibi)
     act_min, tmp_min = build_series(acc_g, temp, bt, bibi, minute_label, n_min)
     out = []
-    for end in range(MIN_CONTEXT_MIN, n_min + 1):
+    for end in range(context_bins * BIN_MIN, n_min + 1):
         last = minute_label[end - 5:end]
         pos, neg = np.sum(np.isin(last, pos_classes)), np.sum(np.isin(last, neg_classes))
         if pos >= 4:
@@ -89,6 +99,8 @@ def windows_from(acc_g, temp, ibi_t, ibi, minute_label, pos_classes, neg_classes
             continue
         x = blank("E2", T)
         for k in range(T):
+            if T - 1 - k >= context_bins:
+                continue
             e = end - (T - 1 - k) * BIN_MIN
             s = e - BIN_MIN
             if s < 0:
@@ -129,7 +141,7 @@ def wesad_windows(sid):
     mlab = np.array([np.bincount(lab[m * 42000:(m + 1) * 42000], minlength=8).argmax() for m in range(n_min)])
     ibi_t, ibi = _ibi(f"{base}/{sid}_E4_Data.zip")
     # baseline (1) is the negative class, stress (2) the positive class
-    return windows_from(acc, temp, ibi_t, ibi, mlab, [2], [1])
+    return windows_from(acc, temp, ibi_t, ibi, mlab, [2], [1], WESAD_CONTEXT_BINS)
 
 
 DALIA_DYNAMIC = [2, 4, 7]       # stairs, cycling, walking
@@ -152,4 +164,4 @@ def dalia_windows(sid):
     z = zipfile.ZipFile(f"{base}/{sid}_E4.zip")
     lines = z.read("IBI.csv").decode().splitlines()[1:]
     a = np.array([[float(v) for v in ln.split(",")] for ln in lines if ln.strip()])
-    return windows_from(acc, temp, a[:, 0], a[:, 1], mlab, DALIA_DYNAMIC, DALIA_STATIC)
+    return windows_from(acc, temp, a[:, 0], a[:, 1], mlab, DALIA_DYNAMIC, DALIA_STATIC, DALIA_CONTEXT_BINS)

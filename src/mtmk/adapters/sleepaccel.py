@@ -18,7 +18,11 @@ STEP = 300.0
 T = HEADS["E1"]["shape"][0]
 MAP = {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3}  # wake, light, deep, rem
 MIN_NIGHT_H = 4.0
-MIN_CONTEXT_STEPS = 12   # at least 1 h of recording before the first window ends
+# Leakage control: with left padding that depends on how far into the night a window
+# ends, the NaN layout alone predicts the stage (mask-only macro AUROC 0.71). Every
+# window therefore carries the same fixed context (48 bins = 4 h) and identical
+# padding; windows start only once 4 h of recording exist.
+CONTEXT_STEPS = 48
 STRIDE = 3               # 15 min
 
 
@@ -72,10 +76,11 @@ def windows(sid):
     pad = np.full((T - 1, series.shape[1]), np.nan, dtype=np.float32)
     ext = np.vstack([pad, series])
     out = []
-    for e in range(MIN_CONTEXT_STEPS, nb, STRIDE):
+    for e in range(CONTEXT_STEPS - 1, nb, STRIDE):
         if ylab[e] < 0:
             continue
-        x = ext[e: e + T]            # bins e-T+1 .. e
+        x = ext[e: e + T].copy()     # bins e-T+1 .. e
+        x[:T - CONTEXT_STEPS] = np.nan   # same context length for every window
         if np.isnan(x).all():
             continue
         out.append((x, int(ylab[e]), e * int(STEP)))
