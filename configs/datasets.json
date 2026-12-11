@@ -1,0 +1,13 @@
+{
+  "nhanes":      {"path": "data/nhanes",      "heads": ["E3", "E4"], "licence": "public domain", "checksum": "none published"},
+  "nhanes-labs": {"path": "data/nhanes-labs", "heads": ["E3"], "licence": "public domain", "checksum": "none published"},
+  "sleepaccel":  {"path": "data/sleepaccel",  "heads": ["E1"], "licence": "ODC-By 1.0", "checksum": "bundled SHA256SUMS.txt"},
+  "sleep-edfx":  {"path": "data/sleep-edfx",  "heads": ["E1"], "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt"},
+  "wesad":       {"path": "data/wesad",       "heads": ["E2"], "licence": "non-commercial, paper only", "checksum": "none published"},
+  "ppg-dalia":   {"path": "data/ppg-dalia",   "heads": ["E2"], "licence": "non-commercial, paper only", "checksum": "none published"},
+  "capture24":   {"path": "data/capture24",   "heads": ["E4"], "licence": "CC BY 4.0", "checksum": "none published"},
+  "ptb-xl":      {"path": "data/ptb-xl",      "heads": [], "role": "aux ECG lead dropout", "licence": "CC BY 4.0", "checksum": "SHA256SUMS.txt"},
+  "bidmc":       {"path": "data/bidmc",       "heads": [], "role": "external HRV validation", "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt"},
+  "cinc2017":    {"path": "data/cinc2017",    "heads": [], "role": "short single-lead reference", "licence": "ODC-By 1.0", "checksum": "none published"},
+  "mitdb":       {"path": "data/mitdb",       "heads": [], "role": "beat-level RR reference", "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt"}
+}

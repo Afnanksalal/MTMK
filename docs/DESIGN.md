@@ -78,6 +78,12 @@ Channel renaming is done in the adapter, never in the model.
 
 Honest consequence: E1 has 1 to 2 usable datasets, E2 has 2, E3 and E4 are weak. The paper's empirical core is E1 + E2 + an ECG lead-dropout auxiliary experiment. E3/E4 are secondary trend studies.
 
+### Label mappings (fixed here, applied in adapters)
+
+- E1 4-class: wake (SleepAccel 0, Sleep-EDF W), light (N1, N2: codes 1, 2), deep (N3, N4: codes 3, 4), REM (SleepAccel 5, Sleep-EDF R). SleepAccel -1 and Sleep-EDF "?" are unscored: the epoch is dropped from labels, never mapped to a class.
+- E2: WESAD baseline (1) vs stress (2), with amusement (3) and meditation (4) as separate classes or excluded, decided in the E2 config. Transient (0) and 5 to 7 are ignored. PPG-DaLiA uses activity ids 1 to 8; 0 (no activity) is ignored.
+- E3: HbA1c below 5.7 vs 5.7 and above, adults only.
+
 ## 4. Cleaning
 
 - RR intervals: keep 300 to 2000 ms, drop beats adjacent to a gap > 2 s, require at least 10 valid beats per window for RMSSD/SDNN.
@@ -130,7 +136,7 @@ Each condition is a named scenario with a seed, so results are reproducible.
 ## 9. Open decisions
 
 1. E2 label is a proxy. Stress state is not a metabolic score. The paper must say so.
-2. E3 padding 7 real days to 30 is weak. Either accept it as secondary or drop E3 from the main results.
+2. E3 padding 7 real days to 30 is weak. Label is now HbA1c group (D11). Accept as secondary or drop E3 from the main results; do not replace the label with synthetic data.
 3. E4 forecast horizon and target definition need a fixed choice before training.
 
 ## 10. What this is not

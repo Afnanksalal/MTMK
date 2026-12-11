@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "missing": "NaN plus boolean mask, never imputed in the pipeline",
+  "registry": [
+    {"slot": 0, "name": "rmssd", "unit": "ms", "range": [5, 250]},
+    {"slot": 1, "name": "sdnn", "unit": "ms", "range": [5, 300]},
+    {"slot": 2, "name": "rhr", "unit": "bpm", "range": [30, 200]},
+    {"slot": 3, "name": "skin_temp", "unit": "degC", "range": [28, 40]},
+    {"slot": 4, "name": "spo2", "unit": "percent", "range": [70, 100]},
+    {"slot": 5, "name": "activity", "unit": "g", "range": [0, 8], "alt_units": {"mims": "NHANES MIMS per valid minute, own standardisation group"}},
+    {"slot": 6, "name": "circadian", "unit": "0to1", "range": [0, 1], "nan_without_clock": true},
+    {"slot": 7, "name": "sleep_duration", "unit": "hours", "range": [0, 16], "alt_units": {"algo": "NHANES algorithm sleep minutes, never a PSG label"}},
+    {"slot": 8, "name": "movement_var", "unit": "g2", "derived_from": "activity", "head": "E1"},
+    {"slot": 9, "name": "resp_proxy", "unit": "unitless", "derived_from": "ECG or respiration", "head": "E1"},
+    {"slot": 10, "name": "tod_sin", "unit": "-1to1", "nan_without_clock": true, "head": "E1"}
+  ],
+  "heads": {
+    "E1": {"shape": [120, 8], "step": "5min", "slots": ["rhr", "rmssd", "sdnn", "activity", "movement_var", "skin_temp", "resp_proxy", "tod_sin"]},
+    "E2": {"shape": [24, 7], "step": "5min", "slots": ["rmssd", "rhr", "skin_temp", "spo2", "activity", "circadian", "sleep_duration"]},
+    "E3": {"shape": [30, 1], "step": "1day", "slots": ["daily_trend_score"]},
+    "E4": {"shape": [168, 6], "step": "1h", "slots": ["rmssd", "rhr", "sleep_duration", "skin_temp", "circadian", "activity"]}
+  },
+  "forbidden_heads": ["thyroid"],
+  "acc_to_g": {
+    "wesad_wrist": {"divide_by": 64},
+    "ppg_dalia_pkl_wrist": {"divide_by": 1},
+    "assert_median_magnitude_g": [0.9, 1.1]
+  },
+  "labels": {
+    "E1_4class": {"wake": ["0", "W"], "light": ["1", "2"], "deep": ["3", "4"], "rem": ["5", "R"], "drop": ["-1", "?"]},
+    "E3": {"source": "nhanes-labs GHB LBXGH", "adults_only": true, "positive_at": 5.7}
+  }
+}

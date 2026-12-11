@@ -17,8 +17,9 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 
 ## Current state
 
-- Dataset survey finished: 40+ candidates checked live, 10 open sets selected.
-- Core downloads were still running at handoff. Data lands in `/home/mr_goblin007a_gmail_com/research/edge-missingness/data` and must be moved to `mtmk/data` after completion.
+- Dataset survey finished, 10 open sets selected, all downloaded into `data/` (62 GB, not committed) and audited. See `datasets/AUDIT.md` and `data/STATUS.txt`.
+- NHANES lab files (HbA1c etc.) were added because the first download had no E3 label (D11).
+- Schema units and clock rules are fixed (D12). Licence stance is paper only (D13).
 - No loaders, features, splits, or training code exist yet.
 
 ## The four tensor contracts
@@ -27,7 +28,7 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 | --- | --- | --- |
 | E1 sleep | `[N,120,8]` | SleepAccel and Sleep-EDF PSG stages |
 | E2 state/trend | `[N,24,7]` | WESAD and PPG-DaLiA state proxy |
-| E3 drift | `[N,30,1]` | NHANES outcome, 7 days padded to 30 with mask |
+| E3 drift | `[N,30,1]` | NHANES HbA1c group (5.7 percent), adults, 7 days padded to 30 with mask |
 | E4 personal trend | `[N,168,6]` | self-supervised next-day forecast |
 
 Canonical channel order: rmssd, sdnn, rhr, skin_temp, spo2, activity, circadian, sleep_duration. Missing is NaN plus mask 0.
@@ -38,18 +39,20 @@ Canonical channel order: rmssd, sdnn, rhr, skin_temp, spo2, activity, circadian,
 - E3 is 7 real days padded to 30, so it is secondary.
 - E4 has no external label; the target is self-supervised.
 - No open dataset has SpO2 plus temperature plus PSG stages together.
+- SleepAccel has no clock time and no RR, so circadian, tod_sin, rmssd and sdnn are missing there.
+- Sleep-EDF has no HR, HRV, SpO2 or wrist motion, so E1 on it is the EEG-only variant.
+- E3 uses an activity-only input and a lab-group label, an association not a diagnosis.
 
 ## Next steps in order
 
-1. Wait for downloads, verify PhysioNet SHA256SUMS, move data into `mtmk/data`.
-2. Write adapters per dataset into the canonical channel order.
-3. Cleaning: RR validity, HR range, temp spikes, SpO2 warm-up, sleep epoch aggregation.
-4. Windowing per head, masks, frozen subject-grouped splits.
-5. Robust scaling, train only.
-6. Baselines: zero-fill, mean impute, mask-aware without deferral.
-7. CCD head, risk-coverage evaluation, ECE, AURC.
-8. Edge export and latency check.
-9. Paper.
+1. Write adapters per dataset into the per-head slot order in `docs/DESIGN.md`, with unit tags and the 0.9 to 1.1 g assertion on converted ACC.
+2. Cleaning: RR validity, HR range, temp spikes, SpO2 warm-up, sleep epoch aggregation.
+3. Windowing per head, masks, frozen subject-grouped splits.
+4. Robust scaling, train only, per unit group.
+5. Baselines: zero-fill, mean impute, mask-aware without deferral.
+6. CCD head, risk-coverage evaluation, ECE, AURC.
+7. Edge export and latency check.
+8. Paper.
 
 ## Rules that must not drift
 
