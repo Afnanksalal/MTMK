@@ -76,3 +76,29 @@ Georgia (Challenge 2021 public training slice) and Chapman-Shaoxing plus Ningbo 
 ### D24. Frozen code is the specification
 Computational speed-ups that would change random-draw order are not applied after the freeze, even if statistically equivalent. Bug fixes are allowed and are listed as deviations with their effect. Reason: verifiability of the pre-registered pipeline.
 
+
+## 2026-12-12
+
+### D25. New datasets enter as new tasks
+DREAMT, Wearanize+, Stress-Predict and LifeSnaps are pooled into new tasks (E1multi, E2multi, E4fit) instead of changing E1, E2 and E4. The CCD v1 Holm family stays the original nine tasks (`primary_family_tasks` in configs/tasks.json; `results/primary_family.json` is unchanged byte for byte). Reason: the v1 and CCD v2 records were computed from the E1/E2 models and must stay reproducible.
+
+### D26. Roles of the new datasets
+E1multi trains on PSG-scored wrist data (SleepAccel, HMC, DREAMT, Wearanize+). PSGWatch (accelerometer only) and BIDSleep (Dreem headband labels, multiple nights) are external shift tests. Stress-Predict is pooled into E2multi; it is the only balanced E2 source. LifeSnaps gets its own task, E4fit, with Fitbit units declared as alt units (steps per minute, Fitbit sleep hours, baseline-relative skin temperature). It is not scored against NHANES because the units differ. Noise Holter and CinC 2011 set A are real-fault confirmation sets only. Reason: label quality and unit compatibility decide the role, not dataset size. Details are in the data cards in docs/datasets/.
+
+### D27. Download scope
+DREAMT: only `data_64Hz` (about 14 GB). `data_100Hz` (about 93 GB) repeats the E4 channels resampled, alongside PSG channels no head uses. Wearanize+: each PlugNPlay Parquet night is verified against the publisher MANIFEST, reduced to E4, ActivPAL and the score tracks, and deleted, which keeps 0.5 GB of 35 GB. PSGWatch: actigraphy, stage tags and headers, without the 65 GB of raw PSG. Nurse stress (Dryad) needs a Dryad API token or a browser session and is not downloaded. Reason: the disk budget, and the rule that only data a head consumes is fetched.
+
+### D28. DREAMT licence
+DREAMT is PhysioNet Restricted Health Data 1.5.0. No DREAMT values, rows or per-subject numbers enter the repository, tests, docs or exports; only pooled aggregates are reported. Releasing models trained on DREAMT is not decided and needs the licence holder's terms checked first.
+
+### D29. Wearanize+ labels and signals
+The label is ManualScores1, the dataset's stated ground truth. Scorer agreement is reported as label-noise context (Cohen's kappa 0.82 at the 5-min bin). The heart rate (rhr) comes from BVP peaks, not the E4 HR series: on 3 nights with simultaneous PSG ECG, BVP-peak HR had MAE 1.1 bpm and the E4 HR series 2.4 bpm. rmssd and sdnn stay missing: BVP-derived RMSSD correlated with ECG at only r = 0.46. Extractor version 1 missed the PSG score tracks. They are read per night from the parquet `SleepScores` column into `<night>.scores.npz`, and version 2 of the extractor collects them directly.
+
+### D30. Real-fault study of CCD v2
+The CCD v2 method and models are reused unchanged on Noise Holter (expert noise grades) and CinC 2011 set A (acceptability grades), pre-registered at tag `ccd2-real-prereg`. The endpoint is the AUROC of the deferral ranking for the faulty grade, against C's max-softmax, with a minimum gain of 0.02 and Holm over 3 tests. All units are primary; units without missing input are a required secondary, because missing values are concentrated in faulty recordings. Score files are hashed and committed before grades are joined, and the evaluator refuses to run on changed files. Result: 1 of 3 tests pass (docs/RESULTS_CCD2_REAL.md).
+
+### D31. Pooling is checked on identical windows
+`mtmk pooling` compares base and pooled models on windows matched by content hash in the datasets both tasks share. Reason: pooled headline numbers mix datasets with different class balance, so they cannot show whether pooling helped the original datasets.
+
+### D32. PhysioNet download discipline
+PhysioNet drops long transfers, refuses a host with about 40 connections open, and caps throughput at about 330 KB/s per host. Files are fetched by `datasets/fetch_one.sh`, which resumes and never restarts from zero. PhysioNet datasets are queued one after another by `datasets/physionet_queue.sh`.
