@@ -80,3 +80,28 @@ The deployable model (C plus the CCD deferral model in one TFLite graph) is 109 
 ## 7. What this means for the method
 
 The negative result is specific: a separately fitted deferral model needs many validation errors to learn how coverage changes reliability, and the public wearable datasets used here rarely provide them. Ensembles and MC dropout, which need no extra labelled data, were the reliable selectors. The second finding matters for deployment: a mask-aware model trusts its mask, so a sensor that keeps reporting stale values, or an input layout never seen in training, can break it while a cruder zero-fill model degrades gracefully. A deployable deferral rule therefore has to watch for staleness and unseen channel layouts explicitly; channel coverage alone is not enough.
+
+## 8. Added datasets (2026-12-12)
+
+New public datasets enter as new tasks so the results above stay reproducible (D25, D26). The CCD v1 Holm family is unchanged; the new tasks report the same CCD - C test per scenario without entering it. Tables: `RESULTS_TABLES.md`, sections E2multi and E4fit; numbers: `results/E2multi.json`, `results/E4fit.json`, `results/pooling.json`. Data cards: `docs/datasets/`.
+
+### E2multi: stress with Stress-Predict pooled in
+
+WESAD, wearable-stress and Stress-Predict give 1,693 windows from 85 subjects (1,122 baseline, 571 stress), 5 folds x 3 seeds.
+
+- **Stress-Predict is hard for these models.** On its own windows C reaches 61 percent accuracy [57, 65] against 51 percent for always predicting baseline. The pooled accuracy of C is 75 percent, against 88 percent for E2 without Stress-Predict, mostly because the added windows are harder and balanced.
+- **Pooling did not help the original datasets.** On identical windows, models trained with Stress-Predict matched the E2 models at full coverage (WESAD accuracy 0.830 to 0.823, difference -0.008 [-0.071, 0.048]; wearable-stress 0.912 to 0.907, -0.004 [-0.030, 0.024]). They were worse under block loss (WESAD -0.098 [-0.172, -0.025], wearable-stress -0.057 [-0.119, -0.002]).
+- **CCD v1 again did not beat C.** It was worse under chan25 (+0.016 AURC [0.004, 0.028]) and block loss (+0.014 [0.004, 0.023]) and not different elsewhere.
+- **Median-fill (B) ranked at least as well as mask-aware C** in every scenario (for example full coverage AURC 0.129 against 0.138). This is unlike E2, where C was best. The 3-seed ensemble of C was close to B (0.133 at full coverage).
+
+### E4fit: next-day trends from LifeSnaps Fitbit data
+
+LifeSnaps gives 3,513 seven-day windows from 67 participants, 5 folds x 3 seeds. The inputs have real gaps: in the participants' active span, 29 percent of activity hours, 43 percent of skin-temperature hours and 85 percent of RMSSD hours are missing (data card).
+
+- **Mask-aware C beats zero-fill A and median-fill B in every scenario** (full coverage AURC 0.211 against 0.241 and 0.227; stale 0.266 against 0.312 and 0.286).
+- **The 3-seed ensemble is the best selector in every scenario** (full 0.201, stale 0.240).
+- **CCD v1 is not different from C** in any scenario (differences -0.004 to +0.002 AURC, all CIs include 0).
+
+### CCD v2 on real sensor faults
+
+Pre-registered at tag `ccd2-real-prereg`; 1 of 3 tests pass. On CinC 2011 set A (dead and flat leads in phone-recorded 12-lead ECG), CCD v2 ranks unacceptable recordings first far better than C (AUROC 0.72 against 0.49). A plain count of missing input values does better still (0.86). On Noise Holter (additive noise in single-lead Holter), CCD v2 adds nothing over C, and C's own `noisy`-class probability ranks noise best (0.85). Details: [`RESULTS_CCD2_REAL.md`](RESULTS_CCD2_REAL.md).
