@@ -12,6 +12,7 @@ Nine tasks, 10 public datasets for modelling, 2 for signal validation and 3 unto
 
 - **CCD v1, coverage-conditioned deferral, does not beat the mask-aware model's own confidence.** Over 47 pre-specified tests (Holm-corrected) it was better in 1, worse in 6 and not different in 40. Validation sets with few errors let the deferral model fit noise.
 - **CCD v2, a shift-aware deferral score, passes 3 of 4 pre-registered tests on two untouched 12-lead ECG sites** (55,442 recordings): selective risk (AURC) under stale values falls by 0.074 (Chapman/Ningbo) and 0.014 (Georgia), and under lead-I-only input by 0.058 (Chapman/Ningbo); at Georgia under lead I it is worse by 0.010, so the full hypothesis is not supported. Its fault detector also found dead leads in 3.4 percent of the "clean" Chinese recordings, which the mask-aware model got wrong 54 percent of the time. Frozen before any confirmation data were touched: [`docs/PREREGISTRATION_CCD2.md`](docs/PREREGISTRATION_CCD2.md), results in [`docs/RESULTS_CCD2.md`](docs/RESULTS_CCD2.md).
+- **On real sensor faults, CCD v2 passes 1 of 3 pre-registered tests.** On phone-recorded 12-lead ECG with graders' acceptability labels (CinC 2011), it ranks unacceptable recordings first (AUROC 0.72 against 0.49 for the model's confidence), but a plain count of missing values does better (0.86). On Holter recordings with expert noise grades it adds nothing. It guards against dead and flat leads, not additive noise: [`docs/RESULTS_CCD2_REAL.md`](docs/RESULTS_CCD2_REAL.md).
 - **Mask-aware training beats zero-fill** under channel and block loss on sleep, stress and activity tasks.
 - **Mask-aware models break on inputs they never saw:** a single ECG lead or stale values reported as fresh drop accuracy from 83 to 64 percent (PTB-XL, lead I) and from 75 to 47 percent (CinC, stale), while zero-fill degrades gracefully.
 - **Deep ensembles were the best selectors** where trained; MC dropout tracks C at no training cost.
@@ -44,6 +45,10 @@ make test                       # unit tests, no data needed
 ./datasets/download_core.sh     # about 85 GB, resumable, checksum-verified
 make all                        # check, build, run, aggregate, reliability, export, report
 make ccd2                       # CCD v2 study: confirmation builds, scoring, hashes, evaluation
+
+make data-extra                 # datasets added 2026-12-12 (DREAMT needs a signed DUA)
+make multi                      # E1multi, E2multi, E4fit: build, run, aggregate, pooling, report
+make ccd2-real                  # CCD v2 on real sensor faults
 ```
 
 Details, run times and what each step writes: [`docs/REPRODUCE.md`](docs/REPRODUCE.md).
@@ -61,6 +66,11 @@ Details, run times and what each step writes: [`docs/REPRODUCE.md`](docs/REPRODU
 | E4 | `[168, 6]` hourly | next-day channel means | NHANES 2011-2014 |
 | ECG12 | `[1000, 12]` 100 Hz | normal vs abnormal ECG | PTB-XL |
 | ECG1 | `[900, 1]` 100 Hz | normal, AF, other, noisy | CinC 2017 |
+| E1multi | as E1 | sleep stage (PSG) | SleepAccel, HMC, DREAMT, Wearanize+; external: PSGWatch, BIDSleep |
+| E2multi | as E2 | lab stress vs baseline | WESAD, wearable-device stress, Stress-Predict |
+| E4fit | as E4, Fitbit units | next-day channel means | LifeSnaps |
+
+The last three tasks pool datasets added on 2026-12-12 and leave the original tasks and their results untouched (D25). Noise Holter and CinC 2011 set A are real-fault confirmation sets for CCD v2. Data cards: [`docs/datasets/`](docs/datasets/).
 
 Missingness scenarios: random channel loss (75, 50, 25 percent kept), a contiguous block gap, stale values reported as fresh, quantisation, and for ECG12 limb-leads-only and lead-I-only. Every scenario is seeded by name, so all methods see identical inputs.
 

@@ -46,6 +46,25 @@ git checkout ccd2-prereg                 # the frozen specification (later commi
 .venv/bin/mtmk ccd2-eval                 # joins labels, primary tests, docs/RESULTS_CCD2_TABLES.md
 ```
 
+## 4b. Datasets added on 2026-12-12
+
+```bash
+make data-extra                          # PSGWatch, LifeSnaps, Stress-Predict, then PhysioNet sets one at a time, then Wearanize+
+make multi                               # E1multi, E2multi, E4fit; results/pooling.json compares pooled and base models
+```
+
+DREAMT needs a signed PhysioNet data-use agreement and a `~/.netrc` entry for physionet.org; the data must not be redistributed (D28). physionet.org caps throughput at about 330 KB/s per host, so DREAMT (14 GB) and BIDSleep (6 GB) take most of a day. Wearanize+ nights are verified and reduced one at a time (0.5 GB kept of 35 GB, D27).
+
+## 4c. CCD v2 on real sensor faults
+
+```bash
+git checkout ccd2-real-prereg            # the frozen specification
+.venv/bin/mtmk ccd2-real-build           # Noise Holter (ECG1), CinC 2011 set A (ECG12); grades in separate files
+.venv/bin/mtmk ccd2-real-run --workers 2 # about 10 minutes per ECG1 fold model, 3 minutes per ECG12 seed
+.venv/bin/mtmk ccd2-real-hash            # compare with results/ccd2_real/score_hashes.json
+.venv/bin/mtmk ccd2-real-eval            # refuses changed score files; docs/RESULTS_CCD2_REAL_TABLES.md
+```
+
 ## 5. Tests
 
 ```bash
