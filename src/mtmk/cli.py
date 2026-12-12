@@ -122,6 +122,37 @@ def cmd_ccd2_eval(args) -> int:
     return 0
 
 
+def cmd_real_build(args) -> int:
+    from .ccd2_real import build
+
+    for s in build(workers=args.workers):
+        print(json.dumps(s))
+    return 0
+
+
+def cmd_real_run(args) -> int:
+    from .ccd2_real import run_all
+
+    run_all(workers=args.workers, threads=args.threads)
+    return 0
+
+
+def cmd_real_hash(args) -> int:
+    from .ccd2_real import score_hashes
+
+    print(f"{len(score_hashes())} score files hashed into results/ccd2_real/score_hashes.json")
+    return 0
+
+
+def cmd_real_eval(args) -> int:
+    from .ccd2_real import evaluate
+    from .report_ccd2_real import render
+
+    print(json.dumps(evaluate()["primary"], indent=1))
+    render()
+    return 0
+
+
 def cmd_all(args) -> int:
     args.primary_only = False
     for fn in (cmd_build, cmd_run, cmd_aggregate, cmd_reliability, cmd_export, cmd_report):
@@ -148,6 +179,10 @@ def main(argv: list[str] | None = None) -> int:
         ("ccd2-run", cmd_ccd2_run, "CCD v2: score dev folds and confirmation sets from the saved models"),
         ("ccd2-hash", cmd_ccd2_hash, "CCD v2: hash every score file before labels are joined"),
         ("ccd2-eval", cmd_ccd2_eval, "CCD v2: join labels, evaluate, primary tests, render tables"),
+        ("ccd2-real-build", cmd_real_build, "CCD v2 real faults: build graded sets (grades kept apart)"),
+        ("ccd2-real-run", cmd_real_run, "CCD v2 real faults: score graded sets from the saved models"),
+        ("ccd2-real-hash", cmd_real_hash, "CCD v2 real faults: hash every score file before grades are joined"),
+        ("ccd2-real-eval", cmd_real_eval, "CCD v2 real faults: verify hashes, join grades, primary tests, tables"),
     ):
         sp = sub.add_parser(name, help=help_)
         sp.add_argument("tasks", nargs="*", help="task names (default: all)")

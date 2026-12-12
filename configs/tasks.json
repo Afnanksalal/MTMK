@@ -377,7 +377,14 @@
       "external": [
         "psgwatch",
         "bidsleep"
-      ]
+      ],
+      "protocol": {
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      }
     },
     "E2multi": {
       "description": "Lab-induced stress vs baseline from an Empatica E4 wrist device; pooled WESAD, wearable-stress, Stress-Predict",
@@ -443,6 +450,13 @@
         "kernel": 3,
         "stem_stride": 4,
         "dropout": 0.1
+      },
+      "protocol": {
+        "seeds": [
+          0,
+          1,
+          2
+        ]
       }
     }
   },
@@ -489,5 +503,81 @@
     "primary_min_effect": 0.01,
     "comparator": "C",
     "method": "CCD2"
+  },
+  "ccd2_real": {
+    "sets": {
+      "ECG1": {
+        "noise-holter": {
+          "grade_column": 0,
+          "grades": {
+            "0": "Clean",
+            "1": "N1",
+            "2": "N2"
+          },
+          "contrasts": {
+            "N2_vs_clean": {
+              "positive": [
+                2
+              ],
+              "negative": [
+                0
+              ]
+            },
+            "N1_vs_clean": {
+              "positive": [
+                1
+              ],
+              "negative": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "ECG12": {
+        "cinc2011": {
+          "grade_column": null,
+          "grades": {
+            "0": "acceptable",
+            "1": "unacceptable"
+          },
+          "contrasts": {
+            "unacceptable_vs_acceptable": {
+              "positive": [
+                1
+              ],
+              "negative": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "method": "CCD2",
+    "comparator": "C",
+    "primary": [
+      [
+        "ECG1",
+        "noise-holter",
+        "N2_vs_clean",
+        "all"
+      ],
+      [
+        "ECG1",
+        "noise-holter",
+        "N1_vs_clean",
+        "all"
+      ],
+      [
+        "ECG12",
+        "cinc2011",
+        "unacceptable_vs_acceptable",
+        "all"
+      ]
+    ],
+    "primary_min_effect": 0.02,
+    "resamples": 10000,
+    "bootstrap_seed": 8
   }
 }
