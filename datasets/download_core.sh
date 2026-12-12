@@ -27,6 +27,8 @@ PART="$DATA/.partial"
 STATDIR="$DATA/.status"
 LOG="$ROOT/download.log"
 STATUS="$DATA/STATUS.txt"
+# Per-file fetcher that resumes after dropped or stalled connections (PhysioNet drops them).
+FETCH_ONE="$ROOT/datasets/fetch_one.sh"
 mkdir -p "$DATA" "$PART" "$STATDIR"
 
 ONLY=("$@")
@@ -244,8 +246,7 @@ install_physionet_files() {
   if [ "$n" -eq 0 ]; then fail "$name" "no files under $prefix"; return 1; fi
   ( cd "$tmp" && awk '{print $2}' SHA256SUMS.txt | while read -r f; do
       [ -s "$f" ] || printf '%s\n' "$f"; done ) > "$PART/$name.todo"
-  ( cd "$tmp" && xargs -a "$PART/$name.todo" -P "$jobs" -I{} sh -c \
-      'mkdir -p "$(dirname "{}")" && curl -fsSL --retry 8 --retry-delay 10 -C - -o "{}.part" "'"$base/$prefix"'{}" && mv "{}.part" "{}"' ) >>"$LOG" 2>&1
+  ( cd "$tmp" && xargs -a "$PART/$name.todo" -P "$jobs" -I{} "$FETCH_ONE" "{}" "$base/$prefix{}" ) >>"$LOG" 2>&1
   if ! ( cd "$tmp" && sha256sum -c --quiet SHA256SUMS.txt ) >>"$LOG" 2>&1; then
     fail "$name" "checksum mismatch or missing files; rerun to resume"; return 1
   fi
@@ -278,10 +279,7 @@ install_sumlist() {
   [ ${#CURL_EXTRA[@]} -gt 0 ] && extra=$(printf '%q ' "${CURL_EXTRA[@]}")
   ( cd "$tmp" && tr '\n' '\0' < "$PART/$name.todo" | xargs -0 -P "$jobs" -I{} bash -c '
       rel="${1%%	*}"; url="${1#*	}"
-      mkdir -p "$(dirname "$rel")"
-      curl -fsSL --retry 8 --retry-delay 10 --connect-timeout 60 '"$extra"' -C - -o "$rel.part" "'"$base"'/$url" \
-        || { rm -f "$rel.part"; curl -fsSL --retry 8 --retry-delay 10 '"$extra"' -o "$rel.part" "'"$base"'/$url"; } \
-        && mv -f "$rel.part" "$rel"' _ {} ) >>"$LOG" 2>&1
+      "'"$FETCH_ONE"'" "$rel" "'"$base"'/$url" '"$extra"'' _ {} ) >>"$LOG" 2>&1
   if ! ( cd "$tmp" && "${algo}sum" -c --quiet "CHECKSUMS.$algo" ) >>"$LOG" 2>&1; then
     fail "$name" "checksum mismatch or missing files; rerun to resume"; return 1
   fi
@@ -291,8 +289,9 @@ install_sumlist() {
 }
 
 # PhysioNet refuses connections from a host that opens too many at once (seen
-# at ~40 parallel connections); PhysioNet also caps total throughput per host
-# (~350 KB/s seen), so more connections do not help.
+# at ~40 parallel connections) and caps total throughput per host (~330 KB/s
+# measured), so more connections or parallel lanes do not help: queue PhysioNet
+# datasets with datasets/physionet_queue.sh instead.
 # DREAMT 2.2.0 (credentialed, PhysioNet Restricted Health Data License 1.5.0).
 # Requires a signed DUA and a ~/.netrc entry for physionet.org.  PhysioNet
 # rejects curl's default user agent on restricted projects, hence -A.
