@@ -344,6 +344,106 @@
       },
       "aggregate": "record",
       "stratify_label": true
+    },
+    "E1multi": {
+      "description": "Sleep stage (wake, light, deep, REM) at the window's last 5-min bin from wearable-like channels; pooled PSG-scored training (SleepAccel, HMC, DREAMT, Wearanize+), accelerometer-only PSGWatch and Dreem-scored multi-night BIDSleep as external shift tests",
+      "input": "E1",
+      "kind": "cls",
+      "classes": [
+        "wake",
+        "light",
+        "deep",
+        "rem"
+      ],
+      "datasets": [
+        "sleepaccel",
+        "hmc",
+        "dreamt",
+        "wearanize"
+      ],
+      "window": {
+        "context_bins": 24,
+        "stride_bins": 1
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "external": [
+        "psgwatch",
+        "bidsleep"
+      ]
+    },
+    "E2multi": {
+      "description": "Lab-induced stress vs baseline from an Empatica E4 wrist device; pooled WESAD, wearable-stress, Stress-Predict",
+      "input": "E2",
+      "kind": "cls",
+      "classes": [
+        "baseline",
+        "stress"
+      ],
+      "datasets": [
+        "wesad",
+        "wearable-stress",
+        "stress-predict"
+      ],
+      "window": {
+        "context_bins": 3,
+        "stride_min": 1
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "protocol": {
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "E4fit": {
+      "description": "Next-day mean of each observed channel from 7 days of hourly Fitbit data (LifeSnaps, 71 participants, free-living)",
+      "input": "E4",
+      "kind": "reg",
+      "datasets": [
+        "lifesnaps"
+      ],
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "train": {
+        "batch": 128
+      },
+      "units": {
+        "activity": "steps_per_min",
+        "sleep_duration": "fitbit_hours",
+        "skin_temp": "degC_rel"
+      },
+      "model": {
+        "hidden": 32,
+        "levels": 4,
+        "kernel": 3,
+        "stem_stride": 4,
+        "dropout": 0.1
+      }
     }
   },
   "ccd2": {

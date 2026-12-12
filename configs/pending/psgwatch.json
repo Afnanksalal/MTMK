@@ -1,0 +1,20 @@
+{
+  "adapter": {"name": "psgwatch", "module": "psgwatch"},
+  "datasets_json": {
+    "psgwatch": {
+      "path": "data/psgwatch",
+      "licence": "CC BY 4.0",
+      "checksum": "CHECKSUMS.md5 (md5, from the Dataverse API)",
+      "role": "external: accelerometer-only E1 (activity, movement_var, tod_sin observed; rhr, rmssd, sdnn, skin_temp, resp_proxy always NaN)",
+      "expect": {
+        "actigraphy/*.bin": 175,
+        "PsgWatch-*.obci.tag": 37,
+        "PsgWatch-[0-9]*.obci.xml": 43,
+        "metadata.ods": 1
+      }
+    }
+  },
+  "tasks": {"E1": "external"},
+  "new_python_deps": [],
+  "notes": "33 of 37 staged nights are used (PsgWatch-17, 35, 36, 41 have < 4 h scored; 50-80% of their pages are 'unin/art'). 2310 E1 windows: wake 378, light 1399, deep 173, REM 360 (24-bin context, stride 1). One person per recording, one night each, so subject = recording. Wrist = non-dominant per metadata.ods (29 left, 4 right), one device per wrist by header coverage, never averaged. skin_temp is NaN on purpose: GENEActiv temperature is the case sensor, not skin. Stages are 20 s pages (not 30 s), 60% agreement per 5-min bin, so sleepcommon.bin_labels is not used. Tag files all say 'PsgWatch-3.obci.raw' inside; the file name is the identity. The pattern PsgWatch-[0-9]*.obci.xml also matches PsgWatch-2-2.obci.xml (extra, untagged part of recording 2): 43 files in total. Watch-vs-PSG offset: no systematic offset detectable at 20 s resolution (pooled correlation peak at 0 s); operator-noted clock drift <= 1.2 s is not corrected. Open question for the lead: tasks.json lists E1 datasets sleepaccel and hmc as train; confirm whether 'external' also needs a task-level entry beyond the datasets list. The pipeline has no wrist-agnostic test here; the unused wrist is available through psgwatch.wrist_files(subject, 'right')."
+}

@@ -22,10 +22,19 @@ _MODULES = {
     "nhanes": "nhanes",
     "ptb-xl": "ptbxl",
     "cinc2017": "cinc2017",
+    "dreamt": "dreamt",
+    "wearanize": "wearanize",
+    "psgwatch": "psgwatch",
+    "bidsleep": "bidsleep",
+    "stress-predict": "stress_predict",
+    "lifesnaps": "lifesnaps",
     # confirmation-only datasets (CCD v2 pre-registration)
     "georgia": "georgia",
     "ecg-arrhythmia": "ecg_arrhythmia",
     "ucddb": "ucddb",
+    # real-fault confirmation datasets (CCD v2 real-fault pre-registration)
+    "noise-holter": "noise_holter",
+    "cinc2011": "cinc2011",
 }
 
 

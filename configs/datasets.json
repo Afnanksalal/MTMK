@@ -151,5 +151,90 @@
     "expect": {
       "WFDBRecords/*/*/JS*.hea": 45152
     }
+  },
+  "bidsleep": {
+    "path": "data/bidsleep",
+    "licence": "PhysioNet open-access licence, see data/bidsleep/LICENSE.txt (text not read by the adapter agent; physionet.org was unreachable. VERIFY before release)",
+    "checksum": "bundled SHA256SUMS.txt",
+    "role": "external",
+    "expect": {
+      "Bidslab*/*/hr.csv": 253,
+      "Bidslab*/*/labels.mat": 253,
+      "Bidslab*/*/motion.csv": 253
+    }
+  },
+  "cinc2011": {
+    "path": "data/cinc2011",
+    "licence": "PhysioNet open access; exact licence text not read (physionet.org unreachable during development), confirm against https://physionet.org/content/challenge-2011/1.0.0/ and cite Silva, Moody, Celi, Computing in Cardiology 2011;38:273-276",
+    "checksum": "none published; local SHA-256 of set-a.tar.gz in data/cinc2011/SHA256LOCAL.txt",
+    "role": "confirmation",
+    "expect": {
+      "set-a/RECORDS-acceptable": 1,
+      "set-a/RECORDS-unacceptable": 1
+    }
+  },
+  "dreamt": {
+    "path": "data/dreamt",
+    "licence": "PhysioNet Restricted Health Data License 1.5.0 (credentialed; no redistribution, no sharing of access)",
+    "checksum": "CHECKSUMS.sha256",
+    "role": "train",
+    "expect": {
+      "data_64Hz/S[0-9][0-9][0-9]_whole_df.csv": 100,
+      "participant_info.csv": 1,
+      "Metadata.txt": 1
+    }
+  },
+  "lifesnaps": {
+    "path": "data/lifesnaps",
+    "licence": "CC BY 4.0",
+    "checksum": "Zenodo md5 726afe263ab4b900a721eac19b2ca13a (rais_anonymized.zip)",
+    "role": "train",
+    "expect": {
+      "csv_rais_anonymized/hourly_fitbit_sema_df_unprocessed.csv": 1,
+      "mongo_rais_anonymized/fitbit.bson": 1
+    }
+  },
+  "noise-holter": {
+    "path": "data/noise-holter",
+    "licence": "Open Data Commons Attribution License v1.0 (ODC-By); attribute the Noise Holter Database 1.0.0, PhysioNet (citation on https://physionet.org/content/noise-holter-database/1.0.0/)",
+    "checksum": "SHA256SUMS.txt bundled with the dataset; verified 24524/24524 files",
+    "role": "confirmation",
+    "expect": {
+      "wfdb_files/*.hea": 6130,
+      "wfdb_files/*.dat": 6130
+    }
+  },
+  "psgwatch": {
+    "path": "data/psgwatch",
+    "licence": "CC BY 4.0",
+    "checksum": "CHECKSUMS.md5 (md5, from the Dataverse API)",
+    "role": "external: accelerometer-only E1 (activity, movement_var, tod_sin observed; rhr, rmssd, sdnn, skin_temp, resp_proxy always NaN)",
+    "expect": {
+      "actigraphy/*.bin": 175,
+      "PsgWatch-*.obci.tag": 37,
+      "PsgWatch-[0-9]*.obci.xml": 43,
+      "metadata.ods": 1
+    }
+  },
+  "stress-predict": {
+    "path": "data/stress-predict",
+    "licence": "MIT (Iqbal et al. 2022, Sensors 22(21):8135, https://doi.org/10.3390/s22218135); cite the paper",
+    "checksum": "none published; git commit f49d2eae of github.com/italha-d/Stress-Predict-Dataset",
+    "role": "train",
+    "expect": {
+      "Raw_data/S*/IBI.csv": 35,
+      "Raw_data/S*/tags_S*.csv": 35
+    }
+  },
+  "wearanize": {
+    "path": "data/wearanize",
+    "licence": "CC BY 4.0 (doi 10.34973/xrmf-5726; paper doi 10.1093/sleepadvances/zpaf094)",
+    "checksum": "MANIFEST.txt",
+    "role": "E1 wrist-wearable staging from healthy young adults, at home, Empatica E4 with expert-scored PSG (ManualScores1)",
+    "expect": {
+      "Sub[0-9][0-9][0-9]s[0-9].npz": 100,
+      "Sub[0-9][0-9][0-9]s[0-9].json": 100,
+      "Sub[0-9][0-9][0-9]s[0-9].scores.npz": 100
+    }
   }
 }

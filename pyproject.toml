@@ -18,6 +18,9 @@ dependencies = [
   "torch>=2.3",
   "wfdb>=4.1",
   "pyedflib>=0.1.38",
+  "pymongo>=4.6",
+  "openpyxl>=3.1",
+  "pyarrow>=15",
 ]
 
 [project.optional-dependencies]

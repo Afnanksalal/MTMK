@@ -1,0 +1,51 @@
+{
+  "adapter": {"name": "noise-holter", "module": "noise_holter"},
+  "datasets_json": {
+    "noise-holter": {
+      "path": "data/noise-holter",
+      "licence": "Open Data Commons Attribution License v1.0 (ODC-By); attribute the Noise Holter Database 1.0.0, PhysioNet (citation on https://physionet.org/content/noise-holter-database/1.0.0/)",
+      "checksum": "SHA256SUMS.txt bundled with the dataset; verified 24524/24524 files",
+      "role": "confirmation",
+      "expect": {
+        "wfdb_files/*.hea": 6130,
+        "wfdb_files/*.dat": 6130
+      }
+    }
+  },
+  "tasks": {"ECG1": "confirmation"},
+  "new_python_deps": [],
+  "endpoints": {
+    "supports": "Detection of REAL annotated noise (Clean vs N1 vs N2), per 9 s single-lead window, by CCD v2 signals. It does NOT support rhythm-classification AURC: the dataset has no normal/AF/other/noisy ground truth for the ECG1 classes (EVENTS is a list of pathologies; 'None' is not verified sinus rhythm).",
+    "unit": "window; cluster = patient (197 patients, 21008 windows; leads A/B of one segment share a label so records are not independent)",
+    "E1_primary": {
+      "hypothesis": "On Noise Holter, the CCD2 deferral score ranks N2 windows above Clean windows better than the max-softmax probability of the mask-aware model C: AUROC(CCD2 score; N2 vs Clean) - AUROC(1 - max softmax of C; N2 vs Clean) >= 0.05.",
+      "scenario": "full (no simulated fault added; the real noise is the fault)",
+      "statistic": "AUROC difference, mean over the 3 ECG1 seeds, 95% CI and two-sided p from a patient-cluster bootstrap (10000 resamples), Holm over {N2 vs Clean, N1 vs Clean}",
+      "comparators": ["C max softmax (primary)", "ECG1 model's own P(noisy class) from C (the strongest cheap baseline, because ECG1 was trained with a noisy class on CinC 2017)", "A max softmax"],
+      "threshold": "gain >= 0.05 AUROC and Holm p < 0.05; N1 vs Clean is the same test on N1 windows. Thresholds are proposals; the lead freezes them before scoring."
+    },
+    "E2_fault_mask": {
+      "hypothesis": "The CCD2 FaultMask (run-length stale detector) does not separate noisy from clean windows: flag rate on Clean windows is not lower than on N2 windows.",
+      "reason": "measured on the inputs only (no scores): Clean windows have more constant runs (mean 1.4% of samples, 702 windows above 10%) than N1 (0 windows) or N2 (6 windows). A pre-registered negative: FaultMask flag rate on N2 minus Clean, with patient-cluster CI; the hypothesis is rejected if the rate on N2 exceeds Clean by at least 0.05.",
+      "also_report": "flag rate of Clean windows (false-flag rate on real, unfaulted data), which is the new information over the simulated studies"
+    },
+    "E3_secondary_AF": {
+      "hypothesis": "Exploratory only, no confirmatory claim: binary AF endpoint (predicted class AF vs the 'af' event flag) with error = disagreement; AURC of CCD2 vs C overall and within N1/N2 strata.",
+      "limits": "'af = 0' includes every non-AF segment and unverified rhythm; the ECG1 'other' class has no counterpart; 2781 af windows (Clean 2156, N1 487, N2 138) come from a minority of patients."
+    },
+    "required_reports": [
+      "all results for windows with no NaN as well as for all windows: 884 N2 windows (21.9%) and 46 N1 windows carry NaN from over-range samples that the schema clip turns into missing values, so the mask alone partly reveals the label; no NaN in any Clean window",
+      "results per noise type (Mid Frequency 5075, High Frequency 1877, Baseline Wander 285, other 200 noisy windows)",
+      "results per lead (A/B) and for single-lead segments (914 windows)"
+    ],
+    "data_limitations": [
+      "single unadjudicated expert grade per segment; annotator count and agreement not stated by the dataset",
+      "Clean segments are longer (median 20 s vs 9-10 s for N1/N2): weight windows so each record counts once or use the patient-cluster bootstrap on per-patient means",
+      "54 of 197 patients have Clean windows only, 4 none; the paired contrasts are over 139 patients having both",
+      "lead identity and device unknown",
+      "125 segments listed in RECORDS are absent from the distribution (patients 233-240)",
+      "flat runs in Clean data come from the device quantisation (a fault detector keyed on constant runs will false-flag them); digital saturation cannot be observed because each segment is rescaled to full int16"
+    ]
+  },
+  "notes": "Role confirmation for head ECG1 (900 x 1 at 100 Hz). To wire it: add 'noise-holter': 'noise_holter' to _MODULES in adapters/__init__.py, add 'ECG1': ['noise-holter'] to configs/tasks.json ccd2.confirmation, add 'noise-holter' to the ECG1 'datasets' list only if the loader requires it (it must NOT be used for training), and register the dataset in configs/datasets.json. Labels: y is an int64 vector of 6 columns (noise_holter.LABEL_COLUMNS), written by build_confirmation to confirm_ECG1_noise-holter.labels.npz, separate from the inputs. Caveat for the lead: aggregate_ccd2.py line ~227 does data.load_confirmation_labels(...).astype(int) and the record aggregation takes y[first]; both expect a scalar y, so a noise-specific evaluator (or y[:,0] for quality) is needed. ECG1 aggregates predictions per record: here a record is a lead-segment, which has one label, so averaging windows within it is valid. confirm_scenarios in tasks.json (full, block, stale, mix, heldout_mix) are simulated-fault scenarios; the real-fault endpoints use 'full' only. ECG12 is not possible: two unnamed channels. Nothing was scored and no model output on this set was looked at. Data card: docs/datasets/noise-holter.md. Measured numbers in this file come from the adapter output on the real data (inputs and header labels only)."
+}

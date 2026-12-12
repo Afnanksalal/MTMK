@@ -1,0 +1,19 @@
+{
+  "adapter": {"name": "bidsleep", "module": "bidsleep"},
+  "datasets_json": {
+    "bidsleep": {
+      "path": "data/bidsleep",
+      "licence": "PhysioNet open-access licence, see data/bidsleep/LICENSE.txt (text not read by the adapter agent; physionet.org was unreachable. VERIFY before release)",
+      "checksum": "bundled SHA256SUMS.txt",
+      "role": "external",
+      "expect": {
+        "Bidslab*/*/hr.csv": 253,
+        "Bidslab*/*/labels.mat": 253,
+        "Bidslab*/*/motion.csv": 253
+      }
+    }
+  },
+  "tasks": {"E1": "external"},
+  "new_python_deps": [],
+  "notes": "Role 'external' recommended: labels come from the Dreem 2 EEG headband (weaker than PSG, and the authors report ~71% 4-class accuracy against it for their own model), and the data is a different watch generation/population/year than sleepaccel (train) so it works as a shift test with 47 persons and 253 nights. Register in adapters/__init__.py as 'bidsleep': 'bidsleep'. Subject = BidslabXX; record = '<subject>/<night>'. Label codes (0 wake, 1 N1, 2 N2, 3 N3, 4 REM, 5 unscored) come from the authors' SLAMSS-IFS code (github.com/BIDSLabUMass/SLAMSS-IFS), because the dataset README could not be fetched; re-check them against data/bidsleep/README.md once it is in place. labels.mat also holds 'expert_label' (81-87% epoch agreement with dreem_label on the 3 nights checked); the adapter uses dreem_label as briefed. The download held 253 nights = 759 files + README.md + LICENSE.txt (todo list). Coverage and windows-per-class numbers in the data card are NOT yet measured on the full set: only 1 complete night (+ labels of 2 more) was on disk when this was written; run the snippet in the data card once data/bidsleep exists. recStart is a naive wall-clock string; it is interpreted as America/New_York (fold=0 on the DST ambiguous hour). No h5py fallback: the 3 labels.mat files read are MATLAB v5; loadmat raises NotImplementedError on v7.3, which would show up immediately."
+}
