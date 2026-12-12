@@ -17,19 +17,18 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 
 ## Current state
 
-- Dataset survey finished, 10 open sets selected, all downloaded into `data/` (62 GB, not committed) and audited. See `datasets/AUDIT.md` and `data/STATUS.txt`.
-- NHANES lab files (HbA1c etc.) were added because the first download had no E3 label (D11).
-- Schema units and clock rules are fixed (D12). Licence stance is paper only (D13).
-- Adapters, frozen splits, masked TCN, baselines A to C and CCD exist and ran once (see `docs/RESULTS.md`). CCD did not beat confidence ranking on these data.
-- Windows are fixed-context to stop mask leakage (D14). Check `scripts/mask_control.py` after any adapter change.
+- Pipeline complete and run end to end: 13 downloads (checksum-verified where published), 9 tasks built, 123 jobs trained and evaluated, results aggregated with subject-level bootstrap CIs, signal pipeline validated, TFLite exports checked. See `docs/RESULTS.md`.
+- Primary hypothesis (CCD beats C at selection under missingness) not supported: 1 of 47 Holm-corrected tests in favour, 6 against.
+- Robustness finding: mask-aware models break on single-lead ECG and stale values; zero-fill degrades gracefully.
+- All earlier first-pass results are withdrawn (D21).
 
 ## The four tensor contracts
 
 | Head | Shape | Label source |
 | --- | --- | --- |
-| E1 sleep | `[N,120,8]` | SleepAccel and Sleep-EDF PSG stages |
-| E2 state/trend | `[N,24,7]` | WESAD and PPG-DaLiA state proxy |
-| E3 drift | `[N,30,1]` | NHANES HbA1c group (5.7 percent), adults, 7 days padded to 30 with mask |
+| E1 sleep | `[N,120,8]` | SleepAccel and HMC PSG stages; Sleep-EDF through the E1eeg variant |
+| E2 state/trend | `[N,24,7]` | WESAD and PhysioNet stress (stress), PPG-DaLiA (activity), CAPTURE-24 (behaviour) |
+| E3 drift | `[N,30,1]` | NHANES HbA1c group (5.7 percent), adults, up to 30 daily scores, NaN where absent |
 | E4 personal trend | `[N,168,6]` | self-supervised next-day forecast |
 
 Canonical channel order: rmssd, sdnn, rhr, skin_temp, spo2, activity, circadian, sleep_duration. Missing is NaN plus mask 0.
@@ -46,12 +45,9 @@ Canonical channel order: rmssd, sdnn, rhr, skin_temp, spo2, activity, circadian,
 
 ## Next steps in order
 
-1. Subject-level cross-validation for E1, E2, E2act (test sets are 2 to 4 subjects).
-2. Decide how to treat the weak CCD result: larger data (Sleep-EDF EEG variant, DREAMT), a different selection design, or report as a negative result.
-3. Add stale-value and quantisation scenarios.
-4. Sleep-EDF EEG-only variant and an external-validation run (BIDMC for HRV reliability).
-5. TFLite export and 10 ms latency check.
-6. Paper.
+1. Paper draft from `docs/RESULTS.md` and `docs/RESULTS_TABLES.md`; frame CCD as a negative result with the validation-error diagnosis.
+2. Optional, pre-registered follow-up: a deferral rule with explicit staleness and unseen-layout detection, fitted on training-set out-of-fold predictions (more errors than the validation subjects provide).
+3. Larger wearable PSG cohort for E1 if a data-use agreement becomes acceptable (DREAMT).
 
 ## Rules that must not drift
 

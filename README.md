@@ -1,54 +1,79 @@
 # MTMK
 
-Minimal Temporal Metabolic Knowledge: a public-data study of selective prediction and deferral for lightweight wearable models under sensor missingness.
+Selective prediction and coverage-conditioned deferral for lightweight wearable models under sensor missingness, studied on public data only.
 
-This is a separate research project from Nyvra. No product code, no clinical claims, no user data.
+Wearables lose channels all the time: a watch slips, a battery dies, a lead comes off. A small on-device model then has to decide which of its outputs to trust. MTMK measures how lightweight temporal models behave when channels go missing, and whether a deferral rule conditioned on input coverage picks the right predictions to keep better than imputation, mask-aware training, temperature scaling, MC dropout or deep ensembles.
 
-## Status
+No product framing, no diagnostic claims. Labels such as lab stress, activity class or HbA1c group are proxies and are named as such.
 
-- Dataset survey and link verification: 2026-12-11.
-- Core open datasets: downloaded, checksum-verified where a checksum exists, and audited (`datasets/AUDIT.md`). 62 GB in `data/`, not committed.
-- Design, decisions, and handoff brief: written.
-- Code: adapters, splits, masked TCN, baselines A to C and CCD run on E1 to E4 (`docs/RESULTS.md`). TFLite export and latency are not done.
+## Results at a glance
 
-## Docs
+Nine tasks, 10 public datasets for modelling and 2 for signal validation, 5-fold subject cross-validation, subject-level bootstrap CIs.
 
-| File | What it holds |
-| --- | --- |
-| `docs/DESIGN.md` | Schema, four tensor contracts, cleaning, splits, missingness protocol, experiments |
-| `docs/DECISIONS.md` | Decision log with reasons |
-| `docs/THREAD-CONTEXT.md` | Handoff brief so a fresh thread can start cold |
-| `docs/READING.md` | Orientation reading, grouped by question |
-| `datasets/MANIFEST.md` | Dataset inventory: URLs, access, licences, roles |
-| `datasets/AUDIT.md` | What is actually on disk: files, subjects, channels, labels, head coverage, licences |
-| `datasets/audit_probe.py` | Read-only facts probe behind the audit |
-| `docs/codebooks/` | CDC NHANES PAXHR codebooks for both cycles |
-| `requirements-audit.txt` | Pinned packages for the probe |
-| `docs/RESULTS.md`, `docs/RESULTS_TABLES.md` | First results, limits, leakage notes |
-| `results/` | Raw per-seed and summary JSON |
-| `tests/test_invariants.py` | Param cap, split disjointness, mask-only-removes, no thyroid head |
-| `configs/schema.json` | Channel registry, per-head slot order, unit rules, label mappings (machine-readable twin of DESIGN) |
-| `configs/datasets.json` | Dataset to head map, licence, checksum type |
-| `scripts/check_data.py` | Confirms `data/` matches the audit and configs; run it after any download |
-| `datasets/download_core.sh` | Reproducible, checksum-verifying download of the open core set |
+- **Coverage-conditioned deferral (CCD) does not beat the mask-aware model's own confidence.** Over 47 pre-specified tests (Holm-corrected) it was better in 1, worse in 6 and not different in 40. Validation sets with few errors let the deferral model fit noise.
+- **Mask-aware training beats zero-fill** under channel and block loss on sleep, stress and activity tasks.
+- **Mask-aware models break on inputs they never saw:** a single ECG lead or stale values reported as fresh drop accuracy from 83 to 64 percent (PTB-XL, lead I) and from 75 to 47 percent (CinC, stale), while zero-fill degrades gracefully.
+- **Deep ensembles were the best selectors** where trained; MC dropout tracks C at no training cost.
+- Signal pipeline: MIT-BIH R-peaks Se 99.47 percent / PPV 99.53 percent; BIDMC HR from PPG within 0.47 bpm of ECG.
+- Deployable TFLite models of 109 to 275 KB, PyTorch parity within 1.5e-6, median latency under 1 ms on one CPU thread.
 
-## Layout
+Findings and limits: [`docs/RESULTS.md`](docs/RESULTS.md). Every number with 95% CIs: [`docs/RESULTS_TABLES.md`](docs/RESULTS_TABLES.md), generated from `results/*.json`.
 
+## What is in here
+
+| Path | Contents |
+|---|---|
+| `src/mtmk/` | Package: adapters, signal processing, windows, splits, missingness scenarios, models, training, selective methods, statistics, export, CLI |
+| `configs/schema.json` | Channel registry (units, ranges, quantisation) and tensor contracts |
+| `configs/tasks.json` | Tasks: datasets, windows, protocol, scenarios, model and training settings |
+| `configs/datasets.json` | Dataset locations, licences, expected file counts |
+| `datasets/` | Download script with checksum verification, manifest, data audit |
+| `docs/` | Design, methods, decisions, reproduction guide, results |
+| `results/` | Result JSON (committed): metrics, CIs, paired tests, signal validation, export checks |
+| `tests/` | Unit tests (no data) and integration tests (real data) |
+
+## Quick start
+
+```bash
+uv venv .venv
+uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv/bin/python -e ".[dev,export]"
+make test                       # unit tests, no data needed
+
+./datasets/download_core.sh     # about 85 GB, resumable, checksum-verified
+make all                        # check, build, run, aggregate, reliability, export, report
 ```
-mtmk/
-  docs/
-  datasets/
-  data/                 # downloaded data, not committed
-  src/mtmk/             # adapters, splits, missingness, masked TCN, experiment runner
-  scripts/              # check_data, build_windows, run_experiments, mask_control, make_results_md
-  configs/              # schema.json, datasets.json now; scenario configs (to build)
-```
 
-## Non-negotiables
+Details, run times and what each step writes: [`docs/REPRODUCE.md`](docs/REPRODUCE.md).
 
-- Public data only.
-- Subject-grouped splits, no leakage.
-- Train-only standardisation.
-- NaN plus mask for missing channels, never silent imputation.
-- Every result reports coverage and abstention behaviour, not just accuracy.
-- No Nyvra branding, no product framing, no diagnostic claims.
+## Tasks
+
+| Task | Input | Label | Data |
+|---|---|---|---|
+| E1 | `[120, 8]` 5-min wearable channels | sleep stage (4 classes, PSG) | SleepAccel, HMC |
+| E1eeg | `[120, 8]` EEG band powers, EMG, respiration | sleep stage | Sleep-EDF (telemetry as external set) |
+| E2 | `[24, 7]` E4 wrist channels | lab stress vs non-stress | WESAD, PhysioNet wearable-device stress |
+| E2act | `[24, 7]` | dynamic vs static activity | PPG-DaLiA |
+| E2cap | `[24, 7]` | sleep, sedentary, light, MVPA (diary) | CAPTURE-24 |
+| E3 | `[30, 1]` daily activity score | HbA1c >= 5.7% (adults) | NHANES 2011-2014 |
+| E4 | `[168, 6]` hourly | next-day channel means | NHANES 2011-2014 |
+| ECG12 | `[1000, 12]` 100 Hz | normal vs abnormal ECG | PTB-XL |
+| ECG1 | `[900, 1]` 100 Hz | normal, AF, other, noisy | CinC 2017 |
+
+Missingness scenarios: random channel loss (75, 50, 25 percent kept), a contiguous block gap, stale values reported as fresh, quantisation, and for ECG12 limb-leads-only and lead-I-only. Every scenario is seeded by name, so all methods see identical inputs.
+
+## Methods compared
+
+Zero-fill (A), median-fill (B), mask-aware (C), C with temperature scaling, a channel-presence gate, MC dropout, deep ensembles, a SelectiveNet head (CCD-SN), and CCD: a deferral model fitted on validation subjects that predicts whether C is right from C's output and the input's coverage. All models are causal TCNs under 100k parameters, exported to TFLite with the deferral model in the same graph.
+
+## Licences
+
+Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT.md`). WESAD and PPG-DaLiA allow non-commercial research use, which covers this work. No data are redistributed in this repository. Cite every dataset you use; `CITATION.cff` covers the software.
+
+## Documentation
+
+- [`docs/DESIGN.md`](docs/DESIGN.md): schema, contracts, tasks, scenarios, evaluation design.
+- [`docs/METHODS.md`](docs/METHODS.md): every processing rule and model detail.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): decisions with reasons and consequences.
+- [`datasets/AUDIT.md`](datasets/AUDIT.md): what each dataset really contains.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): workflow and how to add a dataset.

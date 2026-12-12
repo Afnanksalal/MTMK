@@ -1,0 +1,54 @@
+# Reproducing the results
+
+Hardware used: 4 vCPU, 16 GB RAM, no GPU, Ubuntu, Python 3.12. Every random choice is seeded (splits 1337, inner validation 1337 + 1000 + fold, scenario draws by name, model seeds in `configs/tasks.json`, bootstrap 7).
+
+## 1. Environment
+
+```bash
+uv venv .venv
+uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
+uv pip install --python .venv/bin/python -e ".[dev,export]"
+```
+
+Use the CPU build of PyTorch. The CUDA build works but was about 3 times slower per step on this CPU-only host.
+
+## 2. Data (about 85 GB on disk)
+
+```bash
+./datasets/download_core.sh          # resumable; verifies PhysioNet SHA256SUMS where published
+.venv/bin/mtmk check-data            # every line must read ok
+```
+
+`data/STATUS.txt` holds one line per dataset with its size and checksum result. `datasets/AUDIT.md` lists what each dataset really contains.
+
+## 3. Pipeline
+
+```bash
+.venv/bin/mtmk build --workers 4         # artifacts/processed/<task>.npz, manifest, build log
+.venv/bin/mtmk run --workers 4           # artifacts/runs/<task>/f<fold>_s<seed>.npz (resumable)
+.venv/bin/mtmk aggregate                 # results/<task>.json, results/primary_family.json
+.venv/bin/mtmk reliability               # results/reliability.json
+.venv/bin/mtmk export                    # artifacts/export/<task>/, results/export.json
+.venv/bin/mtmk report                    # docs/RESULTS_TABLES.md
+```
+
+`make all` runs the same sequence. `mtmk run` skips jobs whose output already exists, so an interrupted run resumes. Delete `artifacts/runs/<task>` after changing a task's data or configuration.
+
+Approximate single-thread job times on the reference host: E2 and E2act 1 minute, E3 and E4 10 minutes, E1 and E1eeg 7 to 18 minutes, E2cap 15 minutes, ECG1 20 minutes, ECG12 about an hour. A full run takes several hours with 4 workers.
+
+## 4. Tests
+
+```bash
+make lint
+make test        # unit tests, no data needed (CI runs these)
+make test-all    # adds integration tests on the real data and the MIT-BIH detector check
+```
+
+## 5. What is checked automatically
+
+- Tensor contracts, forbidden heads, unit registry and task configs (`tests/test_schema_config.py`).
+- No subject in two of train, validation, test and external sets (asserted in `data.fold_index` and tested on every built task).
+- Scenarios only remove observations (except `stale`), are paired by name, and keep the right number of channels.
+- Every model is under 100k parameters and causal.
+- Signal functions against known inputs, the MIT-BIH detector level, and E4 crop alignment.
+- TFLite parity with PyTorch (`results/export.json`).

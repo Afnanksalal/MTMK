@@ -1,0 +1,111 @@
+{
+ "E1": {
+  "task": "E1",
+  "bytes": 120344,
+  "parity_max_abs": {
+   "probabilities": 1.7881393432617188e-07,
+   "defer_score": 3.4406174997947403e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.06815299275331199,
+  "latency_ms_p95": 0.133035499311518,
+  "threads": 1
+ },
+ "E1eeg": {
+  "task": "E1eeg",
+  "bytes": 120344,
+  "parity_max_abs": {
+   "probabilities": 2.384185791015625e-07,
+   "defer_score": 3.085870379226918e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.0701495009707287,
+  "latency_ms_p95": 0.14604499592678627,
+  "threads": 1
+ },
+ "E2": {
+  "task": "E2",
+  "bytes": 119036,
+  "parity_max_abs": {
+   "probabilities": 1.1920928955078125e-07,
+   "defer_score": 1.4159640682187558e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.04309348878450692,
+  "latency_ms_p95": 0.103363607195206,
+  "threads": 1
+ },
+ "E2act": {
+  "task": "E2act",
+  "bytes": 119036,
+  "parity_max_abs": {
+   "probabilities": 1.1920928955078125e-07,
+   "defer_score": 3.9612834146218745e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.0335314980475232,
+  "latency_ms_p95": 0.05735288432333619,
+  "threads": 1
+ },
+ "E2cap": {
+  "task": "E2cap",
+  "bytes": 118908,
+  "parity_max_abs": {
+   "probabilities": 2.682209014892578e-07,
+   "defer_score": 5.229170081388901e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.06742549885530025,
+  "latency_ms_p95": 0.1351318569504656,
+  "threads": 1
+ },
+ "E3": {
+  "task": "E3",
+  "bytes": 112260,
+  "parity_max_abs": {
+   "probabilities": 1.1920928955078125e-07,
+   "defer_score": 1.2719550424034054e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.0721969990991056,
+  "latency_ms_p95": 0.1524206643807702,
+  "threads": 1
+ },
+ "E4": {
+  "task": "E4",
+  "bytes": 137464,
+  "parity_max_abs": {
+   "mean": 1.430511474609375e-06,
+   "std": 9.5367431640625e-07,
+   "defer_score": 4.734039515952304e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.12806200538761914,
+  "latency_ms_p95": 3.4516713014454914,
+  "threads": 1
+ },
+ "ECG12": {
+  "task": "ECG12",
+  "bytes": 281820,
+  "parity_max_abs": {
+   "probabilities": 1.7881393432617188e-07,
+   "defer_score": 2.3986092079208987e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.698079020367004,
+  "latency_ms_p95": 9.868958908191416,
+  "threads": 1
+ },
+ "ECG1": {
+  "task": "ECG1",
+  "bytes": 236688,
+  "parity_max_abs": {
+   "probabilities": 2.980232238769531e-07,
+   "defer_score": 2.66251627634162e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.26469149452168494,
+  "latency_ms_p95": 0.3170019277604297,
+  "threads": 1
+ }
+}

@@ -1,6 +1,6 @@
 # Dataset audit
 
-Audited 2026-12-11 on the files in `data/` (62 GB, 76 GB free). NHANES lab files were added afterwards. Facts come from file headers, label files and `datasets/audit_probe.py` (read-only, no features, no imputation). Download status per dataset is in `data/STATUS.txt`.
+Audited 2026-12-11 on the files in `data/`. NHANES lab files, HMC and the PhysioNet wearable-device stress dataset were added afterwards (about 85 GB in total). Facts come from file headers, label files and `datasets/audit_probe.py` (read-only, no features, no imputation). Download status per dataset is in `data/STATUS.txt`.
 
 ## Blocking findings
 
@@ -30,6 +30,8 @@ No download failed. No checksum mismatched. No licence found forbids research us
 | sleep-edfx | 399 | 8.2 GB | PASS 398/398 |
 | ptb-xl | 87,204 | 3.2 GB | PASS 87,203/87,203 |
 | capture24 | 153 | 6.9 GB | none published; archive SHA-256 in STATUS.txt |
+| hmc | 458 | 16 GB | PASS 457/457 |
+| wearable-stress | 709 | 250 MB | PASS 708/708 |
 
 "Unverified" means no publisher checksum exists. Those archives passed `unzip -t`, and the files were not altered after extraction.
 
@@ -58,7 +60,8 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 - Present: 15 subjects (S2 to S17, no S1 or S12). Each has `.pkl`, `_E4_Data.zip`, `_respiban.txt`, `_quest.csv`, `_readme.txt`.
 - Wrist (Empatica E4): BVP 64 Hz, EDA 4 Hz, TEMP 4 Hz (degC), ACC 32 Hz. E4 zip also has `IBI.csv`, `HR.csv`. Chest (RespiBAN, 700 Hz): ECG, EDA, EMG, Temp, Resp, ACC.
 - Labels per sample at 700 Hz: 0 transient, 1 baseline, 2 stress, 3 amusement, 4 meditation, 5 to 7 ignore. S2 counts: 1,589,000 / 826,000 / 507,500 / 260,400 / 557,200.
-- Heads: **E2** (stress vs baseline proxy). Fills rmssd and rhr (from IBI/BVP), skin_temp, activity. Wrist ACC is raw E4 counts (1/64 g).
+- Heads: **E2** (stress vs non-stress: baseline and amusement against TSST). Fills rmssd and rhr (from E4 IBI), skin_temp, activity. Wrist ACC is raw E4 counts (1/64 g).
+- Alignment: the pickle's wrist streams are a crop that starts 21 to 26 minutes into the E4 session; `IBI.csv` is timed from the session start. The adapter finds the crop by matching BVP samples exactly and shifts the IBI times.
 - Missing: spo2, sleep_duration, circadian (single short lab session, clock time present but not a daily rhythm).
 - Licence: no licence file in the archive. The manifest records scientific non-commercial use. Confirm the exact text on the source page before publication.
 
@@ -82,6 +85,21 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 - Labels: free-text annotation (206 strings) mapped to 10-class Willetts (sleep, sitting, standing, walking, household-chores, manual-work, bicycling, sports, vehicle, mixed) and 4-class Walmsley (sleep, sedentary, light, moderate-vigorous). Sleep comes from a diary, not PSG.
 - Heads: **E4 partial** (about 24 h per person, so not 168 steps). Fills activity only. All other slots NaN. Not usable for E1.
 - Licence: CC BY 4.0 (ORA record).
+
+### HMC sleep staging 1.1
+- Present: 151 PSG recordings (`SN001`-`SN154`, three numbers unused), each with `_sleepscoring.edf` and `.txt`. 85 M / 66 F, mean age 53.9.
+- Channels: EEG F4-M1, C4-M1, O2-M1, C3-M2, EMG chin, EOG E1-M2, E2-M2, ECG, all 256 Hz, uV.
+- Labels: AASM 30 s epochs (W, N1, N2, N3, R), lights off and on markers.
+- Clock: recordings start between 22:46 and 00:46; dates are anonymised (2001-01-01), times are not.
+- Heads: **E1** through ECG-derived rhr, rmssd, sdnn and resp_proxy, plus tod_sin. No wrist motion or skin temperature. Clinical population: several nights have long arrhythmic stretches; HRV is NaN there (D20).
+- Licence: CC BY 4.0.
+
+### PhysioNet wearable-device dataset (stress sessions)
+- Present: 36 subjects in `Wearable_Dataset/STRESS` (S01-S18 protocol V1, f01-f18 protocol V2; f14 split into `f14_a` and `f14_b`). Empatica E4: BVP 64 Hz, ACC 32 Hz (1/64 g), EDA and TEMP 4 Hz, IBI, tags.
+- Labels: protocol segments from `tags.csv` (see `adapters/wearable_stress.py`); most stress tasks last 30 s, so only the longer segments (baseline, rests, Stroop, TMCT) produce 5-min-bin windows: 502 non-stress and 38 stress windows from 35 subjects.
+- Known defects (`data_constraints.txt`): S02 duplicated export (truncated), f07 PPG and temperature invalid (set to NaN), f14 split without usable tags (excluded).
+- Heads: **E2**. Same channels as WESAD.
+- Licence: ODC-By 1.0.
 
 ### PTB-XL 1.0.3
 - Present: 21,799 records, 18,869 patients, 12 leads at 100 Hz (`records100`) and 500 Hz (`records500`), 10 s each. `strat_fold` 1 to 10.
@@ -109,8 +127,8 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 
 | Head | Label present | Datasets that can fill it | Main gaps |
 |---|---|---|---|
-| E1 sleep | yes (PSG) | SleepAccel (wearable), Sleep-EDF (EEG-only) | no HRV, no skin_temp, no spo2, no clock time in SleepAccel |
-| E2 state/trend | proxy only (stress, activity) | WESAD, PPG-DaLiA | no spo2, no sleep_duration, circadian near-empty, ACC units |
+| E1 sleep | yes (PSG) | SleepAccel (wearable), HMC (ECG), Sleep-EDF (EEG variant) | SleepAccel: no HRV, no clock; HMC: no motion; neither has skin_temp or spo2 |
+| E2 state/trend | proxy only (stress, activity, behaviour) | WESAD, wearable-stress, PPG-DaLiA, CAPTURE-24 | no spo2 or sleep_duration anywhere; circadian only in CAPTURE-24 |
 | E3 drift | yes (HbA1c group, NHANES labs) | NHANES | activity only; weak 7-to-30 padding |
 | E4 personal trend | self-supervised, no external label needed | NHANES hourly, CAPTURE-24 (partial) | activity channel only, units differ |
 
@@ -118,8 +136,8 @@ Head key: E1 sleep `[120,8]`, E2 state/trend `[24,7]`, E3 drift `[30,1]`, E4 per
 
 The project is a paper only. There is no product and no commercialisation (D13). Every licence below permits that.
 
-- ODC-By 1.0 (attribution): SleepAccel, Sleep-EDF, BIDMC, CinC 2017, MIT-BIH.
-- CC BY 4.0: PTB-XL, CAPTURE-24.
+- ODC-By 1.0 (attribution): SleepAccel, Sleep-EDF, BIDMC, CinC 2017, MIT-BIH, wearable-device stress dataset.
+- CC BY 4.0: PTB-XL, CAPTURE-24, HMC.
 - Public domain: NHANES.
 - WESAD and PPG-DaLiA: manifest says non-commercial, which a paper satisfies. No licence text ships with the archives, so the paper cites the original sources and does not redistribute the data.
 - Do not commit raw data. `data/` is git-ignored.

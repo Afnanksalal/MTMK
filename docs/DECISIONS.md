@@ -44,10 +44,26 @@ Per-channel unit tags, WESAD E4 counts converted to g by dividing by 64 (PPG-DaL
 The work is a paper only, with no product and no commercialisation. Non-commercial terms (WESAD, PPG-DaLiA) are compatible. Obligations: cite every dataset, do not redistribute raw data in this repo (`data/` is ignored), keep attribution for ODC-By and CC BY sets. Reason: all ten core datasets permit research publication. Consequence: any later product use must re-check WESAD and PPG-DaLiA terms.
 
 ### D14. Fixed-context windows
-E1, E2 and E2act windows all carry the same number of observed bins (E1 48 bins, E2 and E2act 3 bins) and the rest is NaN padding. Reason: variable left padding encodes time since recording start and leaked labels (E2 100 percent, E1 mask-only AUROC 0.71). Consequence: the tensor contracts stay `[120,8]` and `[24,7]`, but effective context is shorter than the nominal 10 h and 2 h. `scripts/mask_control.py` must stay near 0.5 for tasks without informative missingness.
+E1, E1eeg, E2, E2act and E2cap windows all carry the same number of observed bins (E1 and E1eeg 24 bins, E2 and E2act 3 bins, E2cap 24 bins) and the rest is NaN padding. Superseded numbers: the first pass used 48 bins for E1. Reason: variable left padding encodes time since recording start and leaked labels (E2 100 percent, E1 mask-only AUROC 0.71). Consequence: the tensor contracts stay `[120,8]` and `[24,7]`, but effective context is shorter than the nominal 10 h and 2 h. `scripts/mask_control.py` must stay near 0.5 for tasks without informative missingness.
 
 ### D15. CCD definition and selection
 CCD is a mask-aware TCN plus a selection head g(features, per-channel presence rate). Loss: SelectiveNet selective risk plus a two-sided coverage constraint plus 0.5 times auxiliary cross-entropy. Target selective coverage is picked per seed on validation AURC from {0.5, 0.8, 0.95}. Ranking at test uses the selection logit. Reason: a one-sided penalty saturated the score. Baselines rank by max softmax probability. The first CCD version was run and inspected before this change; that is disclosed in RESULTS.md.
 
 ### D16. Framework and scope of this pass
 PyTorch on CPU instead of Keras/TFLite, so the TFLite export and latency check from DESIGN section 8 is still open. Nyvra architectures were re-implemented (causal dilated residual TCN, pooling, dropout) without synthetic data, thyroid expert, metabolic formula, scalers or app contracts.
+
+### D17. Larger datasets instead of small-sample results
+HMC (151 PSG nights with ECG) joins SleepAccel for E1; the PhysioNet wearable-device stress dataset (35 E4 subjects) joins WESAD for E2; CAPTURE-24 (151) becomes its own activity-state task (E2cap); Sleep-EDF becomes the EEG variant E1eeg with telemetry as an external set; PTB-XL and CinC 2017 become the lead-dropout and single-lead tasks; MIT-BIH and BIDMC validate the signal pipeline. Reason: the first pass had 2 to 4 test subjects per task, too few to rank methods. Consequence: every task is evaluated by 5-fold subject cross-validation (PTB-XL: official folds) with subject-level bootstrap CIs.
+
+### D18. CCD redesign, fixed before scoring
+CCD is a logistic model of P(correct) from the mask-aware model's output (max probability, margin, entropy) and the input's coverage (per-channel observed fraction, fraction of channels present), fitted on validation subjects under drawn training scenarios. The first-pass SelectiveNet head is kept as the baseline CCD-SN. Reason: the SelectiveNet head saturated in the first pass and is costly to train. The specification was frozen before the test folds were scored.
+
+### D19. Compute budget
+Single-thread workers, crop to the fixed context, strided stems for ECG (8) and E4 (4), one random segment per record per epoch for CinC, 3 seeds only where data are small (E2, E2act) or the split is fixed (PTB-XL), MC dropout as the ensemble-style baseline everywhere and deep ensembles where 3 seeds exist. Reason: 4 vCPU shared with other jobs. Consequence: seed variance is reported only for the 3-seed tasks; fold-to-fold variation and the subject bootstrap carry the uncertainty elsewhere.
+
+### D20. Signal-pipeline rules validated on reference data
+R-peak threshold fraction 0.15 (chosen on MIT-BIH by F1; MIT-BIH numbers are in-sample), HR as 60 / median in-range IBI (BIDMC ECG-PPG MAE 0.47 bpm, against 1.85 with the mean), RMSSD/SDNN only when at least 80 percent of in-range IBIs pass the ectopic filter (clinical HMC nights contain arrhythmia), adjacency-aware successive differences. Reason: each rule was checked against annotations or an independent sensor before use.
+
+### D21. Earlier results withdrawn
+The first-pass E2 results used E4 inter-beat intervals timed from the E4 session start while the WESAD and PPG-DaLiA labels follow the pickle's crop, 82 s to 26 min later. All first-pass results are replaced by this pipeline.
+

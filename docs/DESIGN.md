@@ -1,144 +1,123 @@
 # MTMK design
 
-Project: **MTMK** (Minimal Temporal Metabolic Knowledge). Separate from Nyvra. Public data only, CPU-scale models, no product claims.
+Project: **MTMK** (Minimal Temporal Metabolic Knowledge). Public data only, CPU-scale models, no product framing, no diagnostic claims.
 
-Paper question: how should lightweight temporal models behave when wearable channels are missing, and can coverage-conditioned deferral beat imputation and post-hoc calibration?
+Question: how should lightweight temporal models behave when wearable channels are missing, and does coverage-conditioned deferral beat imputation, mask-aware training, post-hoc calibration and ensembling at deciding which predictions to keep?
+
+The machine-readable source of truth is `configs/schema.json` (channels, units, ranges, tensor contracts) and `configs/tasks.json` (tasks, datasets, windows, protocol, scenarios, models). This document explains them. Methods in full: `docs/METHODS.md`. Decisions with reasons: `docs/DECISIONS.md`.
 
 ## 1. Canonical schema
 
-Every expert consumes a tensor `X` plus a boolean mask `M` of the same shape. A channel is either present (value, mask 1) or missing (NaN, mask 0). No imputation inside the data pipeline. Imputation, if used, is an explicit baseline.
+Every model consumes a tensor `X` and a boolean mask `M` of the same shape. A value is either present (mask 1) or missing (NaN, mask 0). The data pipeline never imputes; imputation exists only as baselines A and B.
 
-Nominal channels, in fixed order, with units:
+Registered channels (excerpt; all in `configs/schema.json`):
 
-| Slot | Channel | Unit | Valid range |
+| Channel | Unit | Valid range | Quantisation step (scenario `quant`) |
 |---|---|---|---|
-| c0 | rmssd | ms | 5 to 250 |
-| c1 | sdnn | ms | 5 to 300 |
-| c2 | rhr | bpm | 30 to 200 |
-| c3 | skin_temp | Celsius | 28 to 40 |
-| c4 | spo2 | percent | 70 to 100 |
-| c5 | activity | g | 0 to 8 |
-| c6 | circadian | unitless 0 to 1 | 0 to 1 |
-| c7 | sleep_duration | hours | 0 to 16 |
+| rmssd | ms | 5 to 250 | 5 |
+| sdnn | ms | 5 to 300 | 5 |
+| rhr | bpm | 30 to 200 | 5 |
+| skin_temp | degC | 28 to 40 | 0.5 |
+| spo2 | percent | 70 to 100 | 1 |
+| activity | g (mean ENMO) | 0 to 8 | 0.01 |
+| activity, NHANES | MIMS per valid minute | 0 to 200 | 1 |
+| circadian | (1 + sin(2 pi h / 24)) / 2 | 0 to 1 | none |
+| sleep_duration | hours (NHANES: algorithm hours within the hour) | 0 to 16 (0 to 1) | none |
+| movement_var | g^2 | 0 to 64 | none |
+| resp_proxy | breaths/min | 4 to 40 | 1 |
+| tod_sin | sin(2 pi h / 24) | -1 to 1 | none |
+| eeg_delta .. eeg_beta | relative power | 0 to 1 | none |
+| emg_log | log10 uV | -3 to 4 | none |
+| ecg | mV | -10 to 10 | 0.05 |
 
-Nominal set = this order. Every dataset adapter writes into these slots and leaves the rest NaN. The mask is derived mechanically from NaN.
+Values outside the valid range become NaN (cleaning, not imputation). Clock-derived channels are NaN when a dataset has no absolute clock. Rectal temperature is never used as skin temperature. Algorithmic sleep is never a PSG label.
 
-Derived channels used by E1 only, registered after the nominal eight: c8 movement_var (g^2, from activity), c9 resp_proxy (unitless, from ECG or chest/oro-nasal respiration), c10 tod_sin (unitless -1 to 1).
+## 2. Heads and auxiliary inputs
 
-### Unit and clock rules (decided 2026-12-11, see D11 and D12)
-
-- Every adapter writes the unit it converted to. The manifest CSV carries a `unit_tag` per channel. A channel is never written in a unit other than the registry unit, except as below.
-- activity (g): Axivity (CAPTURE-24) and SleepAccel are already in g. Empatica E4 wrist ACC in WESAD is raw counts and is converted with `g = counts / 64`. The PPG-DaLiA `.pkl` wrist ACC is already in g and is not divided. Both rules were checked on the data: the median resting magnitude is about 63 counts for WESAD (so 1 g = 64 counts) and 1.0 for the DaLiA `.pkl`. Adapters assert that the converted median magnitude is within 0.9 to 1.1 g and fail otherwise. RespiBAN chest ACC is already in g and is not used for activity.
-- activity from NHANES is the hourly MIMS sum (`PAXMTSH`, confirmed in the CDC codebook). The adapter writes MIMS per valid minute (`PAXMTSH / PAXVMH`) and NaN where `PAXVMH` is 0. MIMS has no valid conversion to g. It is written to c5 with `unit_tag=mims`. Standardisation statistics are fit per `unit_tag` group on the train split, so g and MIMS values are never pooled in one median/IQR. A model trained on both groups sees robust z-scores only.
-- tod_sin and circadian are NaN when the source has no absolute clock. SleepAccel timestamps are relative to PSG start, so both stay NaN. They are never rebuilt from recording-relative time.
-- Rectal temperature (Sleep-EDF) is not skin_temp. It stays out of c3.
-- NHANES sleep-wake minutes are algorithm output. They may fill sleep_duration only with `unit_tag=algo`, and never count as a PSG label.
-
-## 2. Four heads, unchanged shapes
-
-| Head | Input | Output | Label source |
+| Input | Shape | Step | Slots |
 |---|---|---|---|
-| E1 sleep | `[N, 120, 8]`, 5-min steps, 10 h | 4-class stage probs | SleepAccel PSG; Sleep-EDF PSG |
-| E2 state/trend | `[N, 24, 7]`, 5-min steps, 2 h | 0 to 1 score + 6 components | WESAD/PPG-DaLiA state proxy (stress vs baseline, activity class) |
-| E3 drift | `[N, 30, 1]`, daily | z-score, severity, sustained | NHANES HbA1c group (`LBXGH` from `GHB_G/H`): below 5.7 percent vs 5.7 and above, adults only. Population-level label, not a diagnosis. 7 real days padded to 30 with mask |
-| E4 personal trend | `[N, 168, 6]`, hourly, 7 days | next-day channel baselines | self-supervised: forecast next-day mean per channel |
+| E1 sleep | `[120, 8]` | 5 min | rhr, rmssd, sdnn, activity, movement_var, skin_temp, resp_proxy, tod_sin |
+| E1eeg (variant of E1) | `[120, 8]` | 5 min | eeg_delta, eeg_theta, eeg_alpha, eeg_sigma, eeg_beta, emg_log, resp_proxy, tod_sin |
+| E2 state | `[24, 7]` | 5 min | rmssd, rhr, skin_temp, spo2, activity, circadian, sleep_duration |
+| E3 drift | `[30, 1]` | 1 day | daily_trend_score |
+| E4 personal trend | `[168, 6]` | 1 h | rmssd, rhr, sleep_duration, skin_temp, circadian, activity |
+| ECG12 (auxiliary) | `[1000, 12]` | 100 Hz | 12 standard leads |
+| ECG1 (auxiliary) | `[900, 1]` | 100 Hz | one lead |
 
-The thyroid head is removed. The study is general temporal trend and change modeling, not disease-specific.
+The thyroid head is removed and is rejected by the schema (`forbidden_heads`). Four heads only; E1eeg is a second input variant of the sleep head, and ECG12/ECG1 are auxiliary lead-dropout experiments, not heads.
 
-Channel subsets per head:
+## 3. Tasks
 
-- E1: rhr, rmssd, sdnn, activity, movement_var (derived from activity), skin_temp, resp_proxy (derived from ECG or chest band when present), tod_sin.
-- E2: rmssd, rhr, skin_temp, spo2, activity, circadian, sleep_duration.
-- E3: daily trend score only, computed as a documented deterministic function of available channels. The mask records which channels fed it.
-- E4: rmssd, rhr, sleep_duration, skin_temp, circadian, activity.
-
-Fixed slot order per head (index = last tensor axis):
-
-| Head | Slots, in order |
-|---|---|
-| E1 `[120,8]` | 0 rhr, 1 rmssd, 2 sdnn, 3 activity, 4 movement_var, 5 skin_temp, 6 resp_proxy, 7 tod_sin |
-| E2 `[24,7]` | 0 rmssd, 1 rhr, 2 skin_temp, 3 spo2, 4 activity, 5 circadian, 6 sleep_duration |
-| E3 `[30,1]` | 0 daily trend score |
-| E4 `[168,6]` | 0 rmssd, 1 rhr, 2 sleep_duration, 3 skin_temp, 4 circadian, 5 activity |
-
-Channel renaming is done in the adapter, never in the model.
-
-## 3. Dataset to head matrix
-
-| Dataset | E1 | E2 | E3 | E4 |
+| Task | Head | Label | Datasets | Protocol |
 |---|---|---|---|---|
-| WESAD | no | yes (stress proxy) | no | no |
-| PPG-DaLiA | no | yes (activity proxy) | no | no |
-| BIDMC | no | no | no | no |
-| SleepAccel | yes | no | no | no |
-| Sleep-EDF | yes (EEG-only variant) | no | no | no |
-| PTB-XL | no | aux ECG lead-dropout | no | no |
-| NHANES | no | no | weak | weak |
-| CAPTURE-24 | no | no | no | partial 24 h |
+| E1 | E1 | 4 stages (wake, light, deep, REM), PSG | SleepAccel (31), HMC (151) | 5-fold subject CV |
+| E1eeg | E1eeg | 4 stages, PSG | Sleep-EDF cassette (78); telemetry (22) external | 5-fold CV + external |
+| E2 | E2 | stress vs non-stress, lab protocol | WESAD (15), PhysioNet wearable-device stress (35) | 5-fold CV x 3 seeds |
+| E2act | E2 | dynamic vs static activity | PPG-DaLiA (15) | 5-fold CV x 3 seeds |
+| E2cap | E2 | sleep, sedentary, light, MVPA (diary) | CAPTURE-24 (151) | 5-fold CV |
+| E3 | E3 | HbA1c >= 5.7 percent, adults | NHANES 2011-2014 (9,593) | 5-fold CV, label-stratified |
+| E4 | E4 | next-day channel means (regression) | NHANES 2011-2014 (9,304) | 5-fold CV |
+| ECG12 | ECG12 | normal vs abnormal (PTB-XL superclasses) | PTB-XL (18,617 patients) | official folds 1-8 / 9 / 10 x 3 seeds |
+| ECG1 | ECG1 | normal, AF, other, noisy (record level) | CinC 2017 (8,528) | 5-fold CV, label-stratified |
 
-Honest consequence: E1 has 1 to 2 usable datasets, E2 has 2, E3 and E4 are weak. The paper's empirical core is E1 + E2 + an ECG lead-dropout auxiliary experiment. E3/E4 are secondary trend studies.
+Subject counts are subjects with at least one window after cleaning.
 
-### Label mappings (fixed here, applied in adapters)
+## 4. Signal processing and cleaning
 
-- E1 4-class: wake (SleepAccel 0, Sleep-EDF W), light (N1, N2: codes 1, 2), deep (N3, N4: codes 3, 4), REM (SleepAccel 5, Sleep-EDF R). SleepAccel -1 and Sleep-EDF "?" are unscored: the epoch is dropped from labels, never mapped to a class.
-- E2: WESAD baseline (1) vs stress (2), with amusement (3) and meditation (4) as separate classes or excluded, decided in the E2 config. Transient (0) and 5 to 7 are ignored. PPG-DaLiA uses activity ids 1 to 8; 0 (no activity) is ignored.
-- E3: HbA1c below 5.7 vs 5.7 and above, adults only.
+Detailed in `docs/METHODS.md`, validated in `results/reliability.json`:
 
-## 4. Cleaning
+- R-peaks: Pan-Tompkins with adaptive signal/noise levels, T-wave rejection and search-back (MIT-BIH Se 99.47%, PPV 99.53%).
+- IBIs: 300-2000 ms, ectopic filter (20 percent from the 11-beat median), successive differences only between adjacent valid beats, at least 10 valid beats per bin, at least 80 percent of in-range IBIs valid for RMSSD/SDNN, HR = 60 / median in-range IBI.
+- Respiration: Welch peak in 0.1-0.6 Hz of ECG-derived respiration or a respiration channel; NaN without a clear peak.
+- EEG: relative band power per 30 s epoch; artefact (> 500 uV) and flat epochs dropped.
+- Accelerometry: ENMO in g; every wrist device's unit is asserted (median magnitude 0.9 to 1.1 g after conversion).
+- Temperature: valid range and a 0.5 C per minute jump rule.
+- Sleep: 30 s epochs to 5-min bins (>= 6 of 10 agreeing epochs); nights under 4 h dropped; unscored epochs never labelled.
 
-- RR intervals: keep 300 to 2000 ms, drop beats adjacent to a gap > 2 s, require at least 10 valid beats per window for RMSSD/SDNN.
-- HR: 30 to 220 bpm, drop samples flagged by the device or outside physiologic range.
-- ACC: resample to the head's step size, compute vector magnitude and movement variance.
-- Temperature: 28 to 40 Celsius, reject warm-up spikes above 0.5 C per minute.
-- SpO2: 70 to 100 percent, reject warm-up and motion-flagged samples.
-- Sleep: 30 s epochs aggregated to 5-min majority stage; nights under 4 h dropped.
-- Duplicate or overlapping windows: removed, with a one-window guard band.
-- No cross-subject mixing inside a window.
+## 5. Windows (decision D14)
 
-## 5. Standardisation
+Every window carries the same number of observed bins at its right end and NaN before them (E1 and E1eeg: 24 bins = 2 h; E2 and E2act: 3 bins = 15 min; E2cap: 24 bins). Variable left padding encoded the position in a recording and leaked labels (WESAD protocol order). Networks read only the context bins; the input contract keeps its full length.
 
-- Fit only on the training split.
-- Per channel: median and IQR, robust z-score `(x - median) / IQR`. Chosen because wearable channels have heavy tails and artifact outliers.
-- Missing values stay NaN after scaling. Mask separate.
-- Val and test use train statistics, never their own.
-- Export min-max parameters for the TFLite edge build, documented separately.
+## 6. Splits and scaling
 
-## 6. Splits
+Subject-grouped folds, seed 1337, dealt stratum by stratum (dataset, plus the label where each subject has one), so every fold holds every dataset. Inside each training fold, 15 percent of subjects (per dataset) are held out for early stopping, temperature scaling and the deferral model. Robust z-score `(x - median) / IQR` per channel, fitted on the training subjects of the fold only; NaN stays NaN.
 
-- Subject-grouped, 70/15/15, fixed seed 1337.
-- Stratify by label where a subject has a single dominant label; otherwise round-robin by subject.
-- Dataset-stratified: every split contains every dataset, so no split is single-dataset.
-- External validation: one dataset fully held out per task (BIDMC for HRV reliability; Sleep-EDF as the EEG-only contrast).
-- Guard band: no window from the same subject or adjacent time block appears in two splits.
-- Manifest CSV with subject id, dataset, head, window start, label, split, and a content hash. Frozen once generated.
+## 7. Missingness scenarios
 
-## 7. Missingness protocol
+Named and seeded per (task, fold, set, scenario), so every method and seed sees the same inputs:
 
-Simulate realistic loss, not random dropout:
+1. `chan75`, `chan50`, `chan25`: keep ceil(level x n) of the channels a window has.
+2. `block`: one contiguous gap covering 40 percent of each channel's observed extent.
+3. `stale`: the same spans filled with the last observed value and marked observed (a device repeating a stale value).
+4. `quant`: values rounded to the registry quantisation step.
+5. ECG12 only: `limb6` (six limb leads) and `leadI` (lead I, as a watch).
 
-1. Whole-channel loss: one or more sensors absent for the entire window.
-2. Block loss: contiguous missing spans (motion, charging, watch off), 5 min to 8 h.
-3. Stale values: last observation carried forward with a staleness mask.
-4. Quantisation and noise: coarse HR bins, SpO2 1 percent steps.
-5. Coverage levels: 25, 50, 75, 100 percent of channels present, evaluated as a curve.
+Training augmentation draws from `full`, channel and block scenarios. `stale` and `quant` are test-only, to measure behaviour under failures the models never saw.
 
-Each condition is a named scenario with a seed, so results are reproducible.
+## 8. Models and methods
 
-## 8. Experiments
+Masked causal TCN (dilated residual blocks, optional strided stem, last step plus mean pooling), under 100k parameters, asserted in code and tests.
 
-- Baseline A: zero-fill plus standard model.
-- Baseline B: mean or median imputation.
-- Baseline C: mask-aware training, no abstention.
-- Ours: mask-aware training plus coverage-conditioned deferral.
-- Metrics: accuracy and AUROC at full coverage; risk-coverage curve, selective accuracy, ECE, and AURC under missingness.
-- Edge constraint: parameters under 100k, CPU inference under 10 ms per window, TFLite export checked.
+| Method | Training | Selection score |
+|---|---|---|
+| A | zero-fill | own max probability (regression: minus predicted log-std) |
+| B | median-fill | own confidence |
+| C | values plus mask | own confidence |
+| C+TS | C | confidence after temperature scaling |
+| C-gate | C | fraction of channels present |
+| C-mcd | C | MC dropout, 10 passes |
+| C-ens | C, 3 seeds | deep ensemble (tasks with 3 seeds) |
+| CCD-SN | C plus a SelectiveNet head conditioned on channel coverage | selection head |
+| **CCD** | C | logistic model of P(correct) from C's output and the input's coverage, fitted on validation subjects |
 
-## 9. Open decisions
+## 9. Evaluation
 
-1. E2 label is a proxy. Stress state is not a metabolic score. The paper must say so.
-2. E3 padding 7 real days to 30 is weak. Label is now HbA1c group (D11). Accept as secondary or drop E3 from the main results; do not replace the label with synthetic data.
-3. E4 forecast horizon and target definition need a fixed choice before training.
+Pooled out-of-fold predictions. Metrics: accuracy, balanced accuracy, macro-F1, AUROC, ECE, NLL; AURC, E-AURC and risk at 50 and 80 percent coverage (MAE for regression). 95 percent CIs from a subject-level cluster bootstrap (1,000 resamples), paired across methods. Primary hypothesis: CCD lowers AURC against C under missingness, Holm-corrected over every task and missingness scenario.
 
-## 10. What this is not
+## 10. Edge constraint
 
-Not a clinical validation. Not the Nyvra metabolic score. Not a diagnostic claim. The synthetic Nyvra models are used only as an architecture reference and as a negative baseline in the separate synthetic-to-real audit.
+Parameters under 100k; TFLite export of C plus the deferral model with numerical parity against PyTorch; single-thread latency far under 10 ms per window (`results/export.json`).
+
+## 11. What this is not
+
+Not a clinical validation, not a metabolic score, not a diagnostic claim. Proxy labels (lab stress, activity, HbA1c group) are named as proxies.
