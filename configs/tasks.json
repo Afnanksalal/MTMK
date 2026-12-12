@@ -1,0 +1,349 @@
+{
+  "defaults": {
+    "protocol": {
+      "kind": "cv",
+      "folds": 5,
+      "seeds": [
+        0
+      ],
+      "inner_val_frac": 0.15,
+      "split_seed": 1337
+    },
+    "train_scenarios": [
+      "full",
+      "chan75",
+      "chan50",
+      "chan25",
+      "block"
+    ],
+    "scenario_params": {
+      "block_frac": 0.4,
+      "meta_draws": 4
+    },
+    "model": {
+      "hidden": 32,
+      "levels": 4,
+      "kernel": 3,
+      "stem_stride": 1,
+      "dropout": 0.1
+    },
+    "train": {
+      "epochs": 40,
+      "batch": 128,
+      "lr": 0.002,
+      "weight_decay": 0.001,
+      "patience": 6,
+      "ccd_target_coverage": 0.8
+    },
+    "bootstrap": {
+      "resamples": 1000,
+      "primary_resamples": 10000,
+      "seed": 7
+    }
+  },
+  "tasks": {
+    "E1": {
+      "description": "Sleep stage (wake, light, deep, REM) at the window's last 5-min bin from wearable-like channels",
+      "input": "E1",
+      "kind": "cls",
+      "classes": [
+        "wake",
+        "light",
+        "deep",
+        "rem"
+      ],
+      "datasets": [
+        "sleepaccel",
+        "hmc"
+      ],
+      "window": {
+        "context_bins": 24,
+        "stride_bins": 1
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ]
+    },
+    "E1eeg": {
+      "description": "Sleep stage from single-channel EEG band powers, EMG and respiration; Sleep-EDF telemetry as external shift test",
+      "input": "E1eeg",
+      "kind": "cls",
+      "classes": [
+        "wake",
+        "light",
+        "deep",
+        "rem"
+      ],
+      "datasets": [
+        "sleep-edfx-sc"
+      ],
+      "external": [
+        "sleep-edfx-st"
+      ],
+      "window": {
+        "context_bins": 24,
+        "stride_bins": 1
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale"
+      ]
+    },
+    "E2": {
+      "description": "Lab-induced stress vs baseline from an Empatica E4 wrist device",
+      "input": "E2",
+      "kind": "cls",
+      "classes": [
+        "baseline",
+        "stress"
+      ],
+      "datasets": [
+        "wesad",
+        "wearable-stress"
+      ],
+      "window": {
+        "context_bins": 3,
+        "stride_min": 1
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "protocol": {
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "E2act": {
+      "description": "Dynamic vs static daily activity from an Empatica E4 wrist device (PPG-DaLiA)",
+      "input": "E2",
+      "kind": "cls",
+      "classes": [
+        "static",
+        "dynamic"
+      ],
+      "datasets": [
+        "ppg-dalia"
+      ],
+      "window": {
+        "context_bins": 3,
+        "stride_min": 1
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "protocol": {
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    "E2cap": {
+      "description": "Free-living behaviour (sleep, sedentary, light, moderate-vigorous) from a wrist accelerometer (CAPTURE-24)",
+      "input": "E2",
+      "kind": "cls",
+      "classes": [
+        "sleep",
+        "sedentary",
+        "light",
+        "moderate-vigorous"
+      ],
+      "datasets": [
+        "capture24"
+      ],
+      "window": {
+        "context_bins": 24,
+        "stride_bins": 3
+      },
+      "scenarios": [
+        "full",
+        "chan50",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "train_scenarios": [
+        "full",
+        "chan50",
+        "block"
+      ]
+    },
+    "E3": {
+      "description": "HbA1c >= 5.7 percent from up to 30 daily activity scores (adults, NHANES 2011-2014)",
+      "input": "E3",
+      "kind": "cls",
+      "classes": [
+        "hba1c_below_5.7",
+        "hba1c_5.7_or_above"
+      ],
+      "datasets": [
+        "nhanes"
+      ],
+      "scenarios": [
+        "full",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "train_scenarios": [
+        "full",
+        "block"
+      ],
+      "train": {
+        "batch": 256
+      },
+      "stratify_label": true
+    },
+    "E4": {
+      "description": "Next-day mean of each observed channel from 7 days of hourly data (NHANES 2011-2014)",
+      "input": "E4",
+      "kind": "reg",
+      "datasets": [
+        "nhanes"
+      ],
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "train": {
+        "batch": 256
+      },
+      "units": {
+        "activity": "mims_per_min",
+        "sleep_duration": "algo_hours"
+      },
+      "model": {
+        "hidden": 32,
+        "levels": 4,
+        "kernel": 3,
+        "stem_stride": 4,
+        "dropout": 0.1
+      }
+    },
+    "ECG12": {
+      "description": "Normal vs abnormal 12-lead ECG (PTB-XL superdiagnostic), lead dropout",
+      "input": "ECG12",
+      "kind": "cls",
+      "classes": [
+        "normal",
+        "abnormal"
+      ],
+      "datasets": [
+        "ptb-xl"
+      ],
+      "protocol": {
+        "kind": "holdout",
+        "seeds": [
+          0,
+          1,
+          2
+        ]
+      },
+      "scenarios": [
+        "full",
+        "chan75",
+        "chan50",
+        "chan25",
+        "limb6",
+        "leadI",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "named_keep": {
+        "limb6": [
+          "I",
+          "II",
+          "III",
+          "AVR",
+          "AVL",
+          "AVF"
+        ],
+        "leadI": [
+          "I"
+        ]
+      },
+      "model": {
+        "hidden": 32,
+        "levels": 5,
+        "kernel": 5,
+        "stem_stride": 8,
+        "dropout": 0.1
+      },
+      "train": {
+        "batch": 128,
+        "epochs": 25,
+        "patience": 4
+      }
+    },
+    "ECG1": {
+      "description": "Single-lead rhythm (normal, AF, other, noisy) from 10 s segments, record-level averaging (CinC 2017)",
+      "input": "ECG1",
+      "kind": "cls",
+      "classes": [
+        "normal",
+        "af",
+        "other",
+        "noisy"
+      ],
+      "datasets": [
+        "cinc2017"
+      ],
+      "scenarios": [
+        "full",
+        "block",
+        "stale",
+        "quant"
+      ],
+      "train_scenarios": [
+        "full",
+        "block"
+      ],
+      "model": {
+        "hidden": 32,
+        "levels": 5,
+        "kernel": 5,
+        "stem_stride": 8,
+        "dropout": 0.1
+      },
+      "train": {
+        "batch": 128,
+        "epochs": 25,
+        "patience": 4
+      },
+      "aggregate": "record",
+      "stratify_label": true
+    }
+  }
+}

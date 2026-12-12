@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below, and cite every dataset you use (datasets/AUDIT.md)."
+title: "MTMK: selective prediction under sensor missingness for lightweight wearable models"
+authors:
+  - family-names: Salal
+    given-names: Afnan K
+version: 0.2.0
+license: MIT

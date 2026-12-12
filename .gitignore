@@ -1,4 +1,5 @@
 data/
+artifacts/
 *.zip
 *.xpt
 *.edf
@@ -7,6 +8,11 @@ data/
 *.pkl
 *.npz
 *.tflite
+*.pt
 __pycache__/
+*.egg-info/
 .venv/
 *.log
+.pytest_cache/
+.ruff_cache/
+STATUS.txt
