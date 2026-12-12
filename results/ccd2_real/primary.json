@@ -1,0 +1,36 @@
+{
+ "tests": {
+  "ECG1/noise-holter/N2_vs_clean/all": {
+   "diff": -0.01971602081384416,
+   "ci": [
+    -0.062078810352921426,
+    0.019218170748443494
+   ],
+   "p": 0.31456854314568544,
+   "p_holm": 0.31456854314568544,
+   "success": false
+  },
+  "ECG1/noise-holter/N1_vs_clean/all": {
+   "diff": -0.04390365923384787,
+   "ci": [
+    -0.08892269136685016,
+    0.0004943250233331829
+   ],
+   "p": 0.05399460053994601,
+   "p_holm": 0.10798920107989202,
+   "success": false
+  },
+  "ECG12/cinc2011/unacceptable_vs_acceptable/all": {
+   "diff": 0.230012936610608,
+   "ci": [
+    0.19505440188116915,
+    0.26563971335914016
+   ],
+   "p": 0.00019998000199980003,
+   "p_holm": 0.0005999400059994001,
+   "success": true
+  }
+ },
+ "supported": false,
+ "rule": "every test needs Holm p < 0.05 and AUROC gain >= primary_min_effect"
+}
