@@ -1,0 +1,129 @@
+"""Command line interface: ``mtmk <command> [tasks...]``."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+
+from . import config, log
+
+
+def _tasks(names: list[str]) -> list[str]:
+    known = config.task_names()
+    if not names:
+        return known
+    bad = [n for n in names if n not in known]
+    if bad:
+        raise SystemExit(f"unknown task(s) {bad}; known: {known}")
+    return names
+
+
+def cmd_check(args) -> int:
+    from .check import check_data
+
+    return check_data()
+
+
+def cmd_build(args) -> int:
+    from .build import build
+
+    for t in _tasks(args.tasks):
+        s = build(t, workers=args.workers)
+        print(json.dumps({k: s[k] for k in ("task", "samples", "shape", "subjects")}))
+    return 0
+
+
+def cmd_run(args) -> int:
+    from .runner import run_all
+
+    run_all(_tasks(args.tasks), workers=args.workers, threads=args.threads)
+    return 0
+
+
+def cmd_aggregate(args) -> int:
+    from .aggregate import aggregate, primary_family, update_primary
+
+    for t in _tasks(args.tasks):
+        if args.primary_only:
+            update_primary(t)
+        else:
+            aggregate(t)
+    primary_family([t for t in config.task_names() if _has_result(t)])
+    return 0
+
+
+def _has_result(t: str) -> bool:
+    from .paths import RESULTS
+
+    return (RESULTS / f"{t}.json").exists()
+
+
+def cmd_reliability(args) -> int:
+    from . import reliability
+    from .paths import RESULTS, ensure
+
+    res = {"mitdb": reliability.mitdb(), "bidmc": reliability.bidmc()}
+    ensure(RESULTS)
+    (RESULTS / "reliability.json").write_text(json.dumps(res, indent=1))
+    print(json.dumps({"mitdb": res["mitdb"]["all"], "bidmc_hr": res["bidmc"]["hr_ecg_vs_ppg_bpm"]}))
+    return 0
+
+
+def cmd_export(args) -> int:
+    from .export import export_all
+
+    print(json.dumps(export_all(_tasks(args.tasks)), indent=1))
+    return 0
+
+
+def cmd_report(args) -> int:
+    from .report import render
+
+    render()
+    print("wrote docs/RESULTS_TABLES.md")
+    return 0
+
+
+def cmd_all(args) -> int:
+    args.primary_only = False
+    for fn in (cmd_build, cmd_run, cmd_aggregate, cmd_reliability, cmd_export, cmd_report):
+        rc = fn(args)
+        if rc:
+            return rc
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="mtmk", description=__doc__)
+    p.add_argument("-v", "--verbose", action="store_true")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for name, fn, help_ in (
+        ("check-data", cmd_check, "verify data/ against the audit"),
+        ("build", cmd_build, "build task sample files"),
+        ("run", cmd_run, "train and evaluate every fold and seed"),
+        ("aggregate", cmd_aggregate, "pool predictions, bootstrap CIs, paired tests"),
+        ("reliability", cmd_reliability, "validate the signal pipeline on MIT-BIH and BIDMC"),
+        ("export", cmd_export, "export TFLite models and measure latency"),
+        ("report", cmd_report, "render docs/RESULTS_TABLES.md"),
+        ("all", cmd_all, "build, run, aggregate, reliability, export, report"),
+    ):
+        sp = sub.add_parser(name, help=help_)
+        sp.add_argument("tasks", nargs="*", help="task names (default: all)")
+        sp.add_argument("--workers", type=int, default=4)
+        sp.add_argument("--threads", type=int, default=1)
+        if name == "aggregate":
+            sp.add_argument(
+                "--primary-only",
+                action="store_true",
+                help="recompute only the primary CCD - C test in existing results",
+            )
+        sp.set_defaults(fn=fn)
+    args = p.parse_args(argv)
+    log.setup(logging.DEBUG if args.verbose else logging.INFO)
+    return int(args.fn(args) or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

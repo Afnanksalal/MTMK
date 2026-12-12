@@ -1,87 +1,60 @@
-"""SleepAccel -> E1 windows [120, 8], 5-min steps, label = stage at the window's last step.
+"""SleepAccel (Walch et al. 2019) -> E1. Apple Watch heart rate and acceleration with PSG.
 
-Channels written: rhr (mean HR per bin), activity (mean |norm(a) - 1|, g),
-movement_var (variance of norm(a), g^2). rmssd, sdnn, skin_temp, resp_proxy are
-absent in this dataset. tod_sin stays NaN: timestamps are relative to PSG start,
-there is no clock time.
+Channels: rhr (mean HR per 5-min bin, >= 10 samples), activity (mean ENMO, g),
+movement_var (variance of the acceleration norm, g^2). rmssd and sdnn need beat-to-beat
+intervals the watch export does not hold; skin_temp and resp_proxy are not recorded;
+tod_sin stays NaN because timestamps are seconds from PSG start with no clock time.
+PSG codes: 0 wake, 1-2 light, 3-4 deep, 5 REM, -1 unscored.
 """
-import glob
-import os
+
+from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from ..binning import bin_mean, bin_var
-from ..schema import DATA, HEADS, SCHEMA, blank, in_range, put
+from .. import binning, schema
+from ..config import TaskConfig
+from ..paths import DATA
+from ..windows import Sample
+from .sleepcommon import bin_labels, long_enough, night_windows
 
-STEP = 300.0
-T = HEADS["E1"]["shape"][0]
-MAP = {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3}  # wake, light, deep, rem
-MIN_NIGHT_H = 4.0
-# Leakage control: with left padding that depends on how far into the night a window
-# ends, the NaN layout alone predicts the stage (mask-only macro AUROC 0.71). Every
-# window therefore carries the same fixed context (48 bins = 4 h) and identical
-# padding; windows start only once 4 h of recording exist.
-CONTEXT_STEPS = 48
-STRIDE = 3               # 15 min
+NAME = "sleepaccel"
+PSG_MAP = {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 3}
+ACC_MIN_PER_BIN = 7500  # 50 Hz x 150 s
 
 
-def subjects():
-    return sorted(os.path.basename(f).split("_")[0] for f in glob.glob(f"{DATA}/sleepaccel/labels/*_labeled_sleep.txt"))
+def root():
+    return DATA / "sleepaccel"
 
 
-def load_night(sid):
-    base = f"{DATA}/sleepaccel"
-    lab = pd.read_csv(f"{base}/labels/{sid}_labeled_sleep.txt", sep=" ", header=None, names=["t", "l"])
-    hr = pd.read_csv(f"{base}/heart_rate/{sid}_heartrate.txt", header=None, names=["t", "hr"])
-    acc = pd.read_csv(f"{base}/motion/{sid}_acceleration.txt", sep=" ", header=None, names=["t", "x", "y", "z"])
-    return lab, hr, acc
+def subjects() -> list[str]:
+    return sorted(p.name.split("_")[0] for p in (root() / "labels").glob("*_labeled_sleep.txt"))
 
 
-def build_subject(sid):
-    lab, hr, acc = load_night(sid)
-    lab = lab[lab.l.isin(MAP)]
-    if len(lab) * 30 / 3600 < MIN_NIGHT_H:
-        return None
-    t_end = float(lab.t.max()) + 30.0
-    nb = int(np.ceil(t_end / STEP))
+def samples(task: TaskConfig, subject: str) -> list[Sample]:
+    b = root()
+    lab = pd.read_csv(b / "labels" / f"{subject}_labeled_sleep.txt", sep=" ", header=None, names=["t", "l"])
+    hr = pd.read_csv(b / "heart_rate" / f"{subject}_heartrate.txt", header=None, names=["t", "hr"])
+    acc = pd.read_csv(b / "motion" / f"{subject}_acceleration.txt", sep=" ", header=None, names=["t", "x", "y", "z"])
+    codes = np.array([PSG_MAP.get(int(v), -1) for v in lab.l], dtype=np.int64)
+    if not long_enough(codes):
+        return []
+    spec = task.spec
+    step = spec.step_s
+    nb = int(np.ceil((float(lab.t.max()) + 30.0) / step))
     hr = hr[(hr.t >= 0) & (hr.hr >= 30) & (hr.hr <= 220)]
     acc = acc[acc.t >= 0]
-    mag = np.sqrt(acc.x.values ** 2 + acc.y.values ** 2 + acc.z.values ** 2)
-    rhr = in_range("rhr", bin_mean(hr.t.values, hr.hr.values, 0.0, STEP, nb, min_count=10))
-    act = in_range("activity", bin_mean(acc.t.values, np.abs(mag - 1.0), 0.0, STEP, nb, min_count=7500))
-    mvar = bin_var(acc.t.values, mag, 0.0, STEP, nb, min_count=7500)
-    series = blank("E1", nb)
-    put(series, "E1", "rhr", rhr)
-    put(series, "E1", "activity", act)
-    put(series, "E1", "movement_var", mvar)
-    # per-bin label: majority of valid 30 s epochs, needs >= 6 of 10 epochs agreeing
-    ylab = np.full(nb, -1, dtype=np.int64)
-    bins = (lab.t.values // STEP).astype(int)
-    cls = np.array([MAP[int(v)] for v in lab.l.values])
-    for b in np.unique(bins):
-        c = cls[bins == b]
-        vals, cnt = np.unique(c, return_counts=True)
-        if cnt.max() >= 6:
-            ylab[b] = vals[cnt.argmax()]
-    return series, ylab
-
-
-def windows(sid):
-    r = build_subject(sid)
-    if r is None:
-        return []
-    series, ylab = r
-    nb = len(ylab)
-    pad = np.full((T - 1, series.shape[1]), np.nan, dtype=np.float32)
-    ext = np.vstack([pad, series])
-    out = []
-    for e in range(CONTEXT_STEPS - 1, nb, STRIDE):
-        if ylab[e] < 0:
-            continue
-        x = ext[e: e + T].copy()     # bins e-T+1 .. e
-        x[:T - CONTEXT_STEPS] = np.nan   # same context length for every window
-        if np.isnan(x).all():
-            continue
-        out.append((x, int(ylab[e]), e * int(STEP)))
-    return out
+    a = acc[["x", "y", "z"]].to_numpy(dtype=np.float64)
+    binning.check_g(a, schema.acc_g_bounds(), f"sleepaccel {subject}")
+    norm = np.linalg.norm(a, axis=1)
+    series = schema.blank(spec, nb)
+    sl = spec.slots
+    series[:, sl.index("rhr")] = schema.clip_to_range("rhr", binning.mean(hr.t, hr.hr, 0.0, step, nb, min_count=10))
+    series[:, sl.index("activity")] = schema.clip_to_range(
+        "activity", binning.mean(acc.t, np.maximum(norm - 1.0, 0.0), 0.0, step, nb, min_count=ACC_MIN_PER_BIN)
+    )
+    series[:, sl.index("movement_var")] = schema.clip_to_range(
+        "movement_var", binning.var(acc.t, norm, 0.0, step, nb, min_count=ACC_MIN_PER_BIN)
+    )
+    labels = bin_labels(lab.t.to_numpy(float), codes, step, nb)
+    return night_windows(task, series, labels, record=subject)
