@@ -86,6 +86,42 @@ def cmd_report(args) -> int:
     return 0
 
 
+def cmd_build_confirm(args) -> int:
+    from .build import build_confirmation
+
+    for task, sets in config.ccd2_settings()["confirmation"].items():
+        if args.tasks and task not in args.tasks:
+            continue
+        for ds in sets:
+            print(json.dumps(build_confirmation(task, ds, workers=args.workers)))
+    return 0
+
+
+def cmd_ccd2_run(args) -> int:
+    from .ccd2_run import run_all
+
+    run_all(_tasks(args.tasks), workers=args.workers, threads=args.threads)
+    return 0
+
+
+def cmd_ccd2_hash(args) -> int:
+    from .aggregate_ccd2 import score_hashes
+
+    print(f"{len(score_hashes(_tasks(args.tasks)))} score files hashed into results/ccd2/score_hashes.json")
+    return 0
+
+
+def cmd_ccd2_eval(args) -> int:
+    from .aggregate_ccd2 import evaluate, primary
+    from .report_ccd2 import render
+
+    for t in _tasks(args.tasks):
+        evaluate(t)
+    print(json.dumps(primary(), indent=1))
+    render()
+    return 0
+
+
 def cmd_all(args) -> int:
     args.primary_only = False
     for fn in (cmd_build, cmd_run, cmd_aggregate, cmd_reliability, cmd_export, cmd_report):
@@ -108,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
         ("export", cmd_export, "export TFLite models and measure latency"),
         ("report", cmd_report, "render docs/RESULTS_TABLES.md"),
         ("all", cmd_all, "build, run, aggregate, reliability, export, report"),
+        ("build-confirm", cmd_build_confirm, "CCD v2: build the untouched confirmation sets (labels kept apart)"),
+        ("ccd2-run", cmd_ccd2_run, "CCD v2: score dev folds and confirmation sets from the saved models"),
+        ("ccd2-hash", cmd_ccd2_hash, "CCD v2: hash every score file before labels are joined"),
+        ("ccd2-eval", cmd_ccd2_eval, "CCD v2: join labels, evaluate, primary tests, render tables"),
     ):
         sp = sub.add_parser(name, help=help_)
         sp.add_argument("tasks", nargs="*", help="task names (default: all)")

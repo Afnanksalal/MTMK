@@ -14,6 +14,7 @@ KINDS = ("cls", "reg")
 PROTOCOLS = ("cv", "holdout")
 CHANNEL_SCENARIOS = ("chan75", "chan50", "chan25")
 BASE_SCENARIOS = ("full", *CHANNEL_SCENARIOS, "block", "stale", "quant")
+CCD2_SCENARIOS = ("mix", "heldout_mix", "flatline0", "clip", "stale_noise", "swap", "polarity")
 TASK_KEYS = {
     "description",
     "input",
@@ -190,3 +191,8 @@ def load(name: str) -> TaskConfig:
         aggregate=m.get("aggregate", "none"),
         stratify_label=bool(m.get("stratify_label", False)),
     )
+
+
+def ccd2_settings() -> dict:
+    """The frozen CCD v2 study settings (configs/tasks.json, key 'ccd2')."""
+    return dict(_raw()["ccd2"])

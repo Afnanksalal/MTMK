@@ -79,3 +79,25 @@ def fold_index(td: TaskData, fold: int) -> FoldIndex:
         if np.intersect1d(td.subject[a], td.subject[b]).size:
             raise AssertionError("subject overlap between splits")
     return idx
+
+
+@dataclass(frozen=True)
+class ConfirmData:
+    X: np.ndarray
+    M: np.ndarray
+    subject: np.ndarray
+    record: np.ndarray
+
+
+def load_confirmation(task_name: str, dataset: str) -> ConfirmData:
+    """Inputs of an untouched confirmation set. Labels are deliberately not loaded."""
+    d = np.load(PROCESSED / f"confirm_{task_name}_{dataset}.npz", allow_pickle=False)
+    X = d["X"]
+    spec = config.load(task_name).spec
+    if X.shape[1:] != (spec.steps, spec.n_channels):
+        raise ValueError(f"confirmation {task_name}/{dataset}: shape {X.shape} breaks the contract")
+    return ConfirmData(X, np.isfinite(X), d["subject"], d["record"])
+
+
+def load_confirmation_labels(task_name: str, dataset: str) -> np.ndarray:
+    return np.load(PROCESSED / f"confirm_{task_name}_{dataset}.labels.npz", allow_pickle=False)["y"]

@@ -345,5 +345,49 @@
       "aggregate": "record",
       "stratify_label": true
     }
+  },
+  "ccd2": {
+    "confirmation": {
+      "ECG12": [
+        "georgia",
+        "ecg-arrhythmia"
+      ],
+      "E1": [
+        "ucddb"
+      ]
+    },
+    "confirm_scenarios": [
+      "full",
+      "block",
+      "stale",
+      "mix",
+      "heldout_mix"
+    ],
+    "mcd_passes": 10,
+    "primary": [
+      [
+        "ECG12",
+        "georgia",
+        "leadI"
+      ],
+      [
+        "ECG12",
+        "georgia",
+        "stale"
+      ],
+      [
+        "ECG12",
+        "ecg-arrhythmia",
+        "leadI"
+      ],
+      [
+        "ECG12",
+        "ecg-arrhythmia",
+        "stale"
+      ]
+    ],
+    "primary_min_effect": 0.01,
+    "comparator": "C",
+    "method": "CCD2"
   }
 }

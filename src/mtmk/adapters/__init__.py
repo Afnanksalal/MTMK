@@ -22,6 +22,10 @@ _MODULES = {
     "nhanes": "nhanes",
     "ptb-xl": "ptbxl",
     "cinc2017": "cinc2017",
+    # confirmation-only datasets (CCD v2 pre-registration)
+    "georgia": "georgia",
+    "ecg-arrhythmia": "ecg_arrhythmia",
+    "ucddb": "ucddb",
 }
 
 

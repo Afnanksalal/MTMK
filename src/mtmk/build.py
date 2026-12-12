@@ -134,3 +134,44 @@ def build(task_name: str, workers: int = 4) -> dict:
     (PROCESSED / f"build_{task_name}.json").write_text(json.dumps(summary, indent=1))
     log.info("%s: %d samples %s in %.0fs", task_name, len(rows), X.shape, time.time() - t0)
     return summary
+
+
+def build_confirmation(task_name: str, dataset: str, workers: int = 4) -> dict:
+    """Build an untouched confirmation set for CCD v2. Inputs and labels go to separate
+    files so scoring never reads labels: confirm_<task>_<dataset>.npz (X, subject, record)
+    and confirm_<task>_<dataset>.labels.npz (y). The log records counts and shapes only."""
+    config.load(task_name)  # validates the task name
+    t0 = time.time()
+    jobs = [(task_name, dataset, s) for s in adapters.get(dataset).subjects()]
+    with mp.get_context("fork").Pool(workers) as pool:
+        results = pool.map(_work, jobs, chunksize=4)
+    errors = [(d, s, e) for d, s, _, e in results if e]
+    if errors:
+        for d, s, e in errors[:20]:
+            log.error("%s/%s: %s", d, s, e)
+        raise BuildError(f"{task_name}/{dataset}: {len(errors)} subjects failed, first: {errors[0]}")
+    rows = [(s, smp) for _, s, ss, _ in results for smp in ss]
+    if not rows:
+        raise BuildError(f"{task_name}/{dataset}: no samples")
+    X = np.stack([smp.x for _, smp in rows]).astype(np.float32)
+    ensure(PROCESSED)
+    stem = PROCESSED / f"confirm_{task_name}_{dataset}"
+    np.savez(
+        f"{stem}.npz",
+        X=X,
+        subject=np.array([f"{dataset}:{s}" for s, _ in rows]),
+        record=np.array([f"{dataset}:{smp.record or s}" for s, smp in rows]),
+    )
+    np.savez(f"{stem}.labels.npz", y=np.stack([np.asarray(smp.y) for _, smp in rows]))
+    summary = {
+        "task": task_name,
+        "dataset": dataset,
+        "samples": len(rows),
+        "shape": list(X.shape),
+        "subjects_listed": len(jobs),
+        "subjects_with_samples": len({s for s, _ in rows}),
+        "seconds": round(time.time() - t0, 1),
+    }
+    (PROCESSED / f"build_confirm_{task_name}_{dataset}.json").write_text(json.dumps(summary, indent=1))
+    log.info("confirmation %s/%s: %d samples", task_name, dataset, len(rows))
+    return summary

@@ -14,7 +14,7 @@
 #
 # Usage: ./download_core.sh [dataset ...]
 #   dataset names: nhanes nhanes-labs mitdb bidmc cinc2017 sleepaccel wesad ppg-dalia
-#                  sleep-edfx ptb-xl capture24 wearable-stress hmc ucddb slpdb
+#                  sleep-edfx ptb-xl capture24 wearable-stress hmc ucddb slpdb ecg-arrhythmia georgia
 #   no arguments = download the whole core set in waves
 set -uo pipefail
 
@@ -227,8 +227,34 @@ download_mitdb()     { install_physionet mitdb     "https://physionet.org/conten
 download_bidmc()     { install_physionet bidmc     "https://physionet.org/content/bidmc/get-zip/1.0.0/" yes; }
 download_sleep_edfx(){ install_physionet sleep-edfx "https://physionet.org/content/sleep-edfx/get-zip/1.0.0/" yes; }
 download_ptb_xl()    { install_physionet ptb-xl    "https://physionet.org/content/ptb-xl/get-zip/1.0.3/" yes; }
+# PhysioNet subset served file by file (no archive): take the file list for one
+# sub-folder from the publisher's SHA256SUMS.txt, fetch in parallel into a temp tree,
+# verify every checksum, then rename into place.
+install_physionet_files() {
+  local name="$1" base="$2" prefix="$3" jobs="${4:-16}"
+  local tmp="$PART/$name.tmp" sums="$PART/$name.sums"
+  log "start $name (PhysioNet files under $prefix)"
+  mkdir -p "$tmp"
+  if ! fetch "$base/SHA256SUMS.txt" "$sums.all"; then fail "$name" "SHA256SUMS download"; return 1; fi
+  grep " $prefix" "$sums.all" | sed "s# $prefix# #" > "$tmp/SHA256SUMS.txt"
+  local n; n=$(grep -c . "$tmp/SHA256SUMS.txt")
+  if [ "$n" -eq 0 ]; then fail "$name" "no files under $prefix"; return 1; fi
+  ( cd "$tmp" && awk '{print $2}' SHA256SUMS.txt | while read -r f; do
+      [ -s "$f" ] || printf '%s\n' "$f"; done ) > "$PART/$name.todo"
+  ( cd "$tmp" && xargs -a "$PART/$name.todo" -P "$jobs" -I{} sh -c \
+      'mkdir -p "$(dirname "{}")" && curl -fsSL --retry 5 --retry-delay 5 -o "{}.part" "'"$base/$prefix"'{}" && mv "{}.part" "{}"' ) >>"$LOG" 2>&1
+  if ! ( cd "$tmp" && sha256sum -c --quiet SHA256SUMS.txt ) >>"$LOG" 2>&1; then
+    fail "$name" "checksum mismatch or missing files; rerun to resume"; return 1
+  fi
+  rm -rf "$DATA/$name"; mv "$tmp" "$DATA/$name"; rm -f "$sums.all" "$PART/$name.todo"
+  touch "$DATA/$name/.verified"; ok "$name"
+  record "$name" "files=$(find "$DATA/$name" -type f | wc -l) size=$(size_of "$DATA/$name") checksum=PASS($n/$n files)"
+}
+
 download_ucddb()     { install_physionet ucddb "https://physionet.org/content/ucddb/get-zip/1.0.0/" yes; }
 download_slpdb()     { install_physionet slpdb "https://physionet.org/content/slpdb/get-zip/1.0.0/" yes; }
+download_georgia()   { install_physionet_files georgia "https://physionet.org/files/challenge-2021/1.0.3" "training/georgia/" 16; }
+download_ecg_arrhythmia() { install_physionet ecg-arrhythmia "https://physionet.org/content/ecg-arrhythmia/get-zip/1.0.0/" yes; }
 download_hmc()       { install_physionet hmc "https://physionet.org/content/hmc-sleep-staging/get-zip/1.1/" yes; }
 download_wearable_stress() { install_physionet wearable-stress "https://physionet.org/content/wearable-device-dataset/get-zip/1.0.1/" yes; }
 download_cinc2017()  { install_physionet cinc2017  "https://physionet.org/content/challenge-2017/get-zip/1.0.0/" no; }
@@ -266,6 +292,7 @@ if [ ${#ONLY[@]} -eq 0 ]; then
     run_one sleep-edfx; run_one ptb-xl; run_one capture24
     run_one wearable-stress; run_one hmc
     run_one ucddb; run_one slpdb
+    run_one ecg-arrhythmia; run_one georgia
   ) &
   wait
   log "all lanes complete"
