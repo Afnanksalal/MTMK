@@ -14,7 +14,7 @@
 #
 # Usage: ./download_core.sh [dataset ...]
 #   dataset names: nhanes nhanes-labs mitdb bidmc cinc2017 sleepaccel wesad ppg-dalia
-#                  sleep-edfx ptb-xl capture24 wearable-stress hmc
+#                  sleep-edfx ptb-xl capture24 wearable-stress hmc ucddb slpdb
 #   no arguments = download the whole core set in waves
 set -uo pipefail
 
@@ -227,6 +227,8 @@ download_mitdb()     { install_physionet mitdb     "https://physionet.org/conten
 download_bidmc()     { install_physionet bidmc     "https://physionet.org/content/bidmc/get-zip/1.0.0/" yes; }
 download_sleep_edfx(){ install_physionet sleep-edfx "https://physionet.org/content/sleep-edfx/get-zip/1.0.0/" yes; }
 download_ptb_xl()    { install_physionet ptb-xl    "https://physionet.org/content/ptb-xl/get-zip/1.0.3/" yes; }
+download_ucddb()     { install_physionet ucddb "https://physionet.org/content/ucddb/get-zip/1.0.0/" yes; }
+download_slpdb()     { install_physionet slpdb "https://physionet.org/content/slpdb/get-zip/1.0.0/" yes; }
 download_hmc()       { install_physionet hmc "https://physionet.org/content/hmc-sleep-staging/get-zip/1.1/" yes; }
 download_wearable_stress() { install_physionet wearable-stress "https://physionet.org/content/wearable-device-dataset/get-zip/1.0.1/" yes; }
 download_cinc2017()  { install_physionet cinc2017  "https://physionet.org/content/challenge-2017/get-zip/1.0.0/" no; }
@@ -263,6 +265,7 @@ if [ ${#ONLY[@]} -eq 0 ]; then
     run_one sleepaccel; run_one wesad; run_one ppg-dalia
     run_one sleep-edfx; run_one ptb-xl; run_one capture24
     run_one wearable-stress; run_one hmc
+    run_one ucddb; run_one slpdb
   ) &
   wait
   log "all lanes complete"
