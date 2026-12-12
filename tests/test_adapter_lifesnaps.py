@@ -2,7 +2,6 @@
 real-data contract test that is skipped when the data or the mongo cache is absent."""
 
 import dataclasses
-import json
 
 import bson
 import numpy as np
@@ -12,7 +11,6 @@ from bson import ObjectId
 
 from mtmk import config, schema
 from mtmk.adapters import lifesnaps as L
-from mtmk.paths import CONFIGS
 
 from .conftest import need
 
@@ -20,23 +18,9 @@ UID = ObjectId("621e2e8e67b776a24055b564")
 START = pd.Timestamp("2021-06-01")
 
 
-@pytest.fixture(autouse=True)
-def pending_units():
-    """Register the alt units proposed in configs/pending/lifesnaps.json until the lead merges them."""
-    add = json.loads((CONFIGS / "pending" / "lifesnaps.json").read_text())["schema_additions"]
-    changed = []
-    for c in schema._raw()["registry"]:
-        for unit, spec in add.get(c["name"], {}).items():
-            if unit not in c.setdefault("alt_units", {}):
-                c["alt_units"][unit] = spec
-                changed.append((c, unit))
-    schema.channel.cache_clear()
-    yield
-    for c, unit in changed:
-        del c["alt_units"][unit]
-        if not c["alt_units"]:
-            del c["alt_units"]
-    schema.channel.cache_clear()
+def test_schema_declares_the_lifesnaps_units():
+    for slot, unit in L.UNITS.items():
+        assert unit in schema.channel(slot).alt_units, (slot, unit)
 
 
 def _csv_rows(n_days=2, drop=()):

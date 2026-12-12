@@ -54,7 +54,7 @@ HOURLY_CSV = ROOT / "csv_rais_anonymized" / "hourly_fitbit_sema_df_unprocessed.c
 FITBIT_BSON = ROOT / "mongo_rais_anonymized" / "fitbit.bson"
 CACHE_DIR = ARTIFACTS / "cache" / "lifesnaps"
 
-# Units this adapter produces; a task must declare exactly these (configs/pending/lifesnaps.json).
+# Units this adapter produces; a task must declare exactly these (alt_units in configs/schema.json).
 UNITS = {"activity": "steps_per_min", "sleep_duration": "fitbit_hours", "skin_temp": "degC_rel"}
 
 STEPS_PER_HOUR_TO_PER_MIN = 60.0

@@ -85,7 +85,7 @@ What the faults look like:
 - ECG1, not ECG12: two unnamed channels cannot fill 12 named leads, and zero-filling the rest is forbidden.
 - Both leads of a two-lead segment become two records. Their labels are identical by construction; analyses must cluster by patient, not by record.
 - Window start at the segment start, remainder dropped (not right-aligned): keeps windows disjoint and avoids duplicate content.
-- `y` is a vector so the lead, noise type and events travel with the label; the existing evaluator casts `y` to a scalar, see the notes in `configs/pending/noise-holter.json`.
+- `y` is a vector so the lead, noise type and events travel with the label; the existing evaluator casts `y` to a scalar, see the notes in `docs/datasets/merge_notes/noise-holter.json`.
 - Events kept as flags only; the `.atr` beat annotations are unused.
 
 ## Known quality issues

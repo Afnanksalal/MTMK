@@ -1,6 +1,6 @@
 # LifeSnaps (Fitbit Sense, free-living) data card
 
-Adapter: `src/mtmk/adapters/lifesnaps.py` (dataset name `lifesnaps`). Task: E4 variant `E4fit` (proposed in `configs/pending/lifesnaps.json`).
+Adapter: `src/mtmk/adapters/lifesnaps.py` (dataset name `lifesnaps`). Task: E4 variant `E4fit` (configs/tasks.json; merge record in `docs/datasets/merge_notes/lifesnaps.json`).
 
 ## Source
 
