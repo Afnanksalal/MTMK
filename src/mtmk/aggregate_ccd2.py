@@ -26,6 +26,7 @@ from .runner import jobs_for
 log = logging.getLogger(__name__)
 BASE = ("A", "C", "C-mcd", "CCD-v1", "C-TTME", "C+FM", "CCD2-noroute", "CCD2")
 BOOT = ("aurc", "e_aurc", "risk@80", "acc")
+BOOT_REG = ("aurc", "e_aurc", "risk@80")
 COVER = 0.8
 RESULT_DIR = RESULTS / "ccd2"
 
@@ -125,7 +126,10 @@ def _fast(task, pred, score, y, slots, idx):
     curve = metrics.risk_curve(score[idx], loss)
     oracle = metrics.risk_curve(-loss, loss).mean()
     k = max(1, int(np.ceil(COVER * len(loss))))
-    return {"aurc": curve.mean(), "e_aurc": curve.mean() - oracle, "risk@80": curve[k - 1], "acc": 1 - loss.mean()}
+    out = {"aurc": curve.mean(), "e_aurc": curve.mean() - oracle, "risk@80": curve[k - 1]}
+    if task.kind == "cls":
+        out["acc"] = 1 - loss.mean()
+    return out
 
 
 def evaluate(task_name: str, resamples: int | None = None) -> dict:
@@ -158,15 +162,16 @@ def evaluate(task_name: str, resamples: int | None = None) -> dict:
                         for p, s in runs
                     ]
                 res[m] = {k: {"mean": float(np.mean([v[k] for v in vals]))} for k in vals[0]}
-            samples = {m: {k: [] for k in BOOT} for m in red}
+            keys = BOOT if task.kind == "cls" else BOOT_REG
+            samples = {m: {k: [] for k in keys} for m in red}
             for idx in boot.indices():
                 for m, runs in red.items():
                     per = [_fast(task, p, s, y, slots, idx) for p, s in runs]
-                    for k in BOOT:
+                    for k in keys:
                         samples[m][k].append(float(np.mean([q[k] for q in per])))
             comps = {}
             for m in red:
-                for k in BOOT:
+                for k in keys:
                     res[m][k]["ci"] = list(stats.ci(np.array(samples[m][k])))
                 if m != "C":
                     d = np.array(samples[m]["aurc"]) - np.array(samples["C"]["aurc"])

@@ -1,29 +1,155 @@
 {
-  "nhanes":          {"path": "data/nhanes", "licence": "public domain", "checksum": "none published",
-                      "expect": {"*.XPT": 6}},
-  "nhanes-labs":     {"path": "data/nhanes-labs", "licence": "public domain", "checksum": "none published",
-                      "expect": {"*.XPT": 8}},
-  "sleepaccel":      {"path": "data/sleepaccel", "licence": "ODC-By 1.0", "checksum": "bundled SHA256SUMS.txt",
-                      "expect": {"labels/*.txt": 31, "heart_rate/*.txt": 31, "motion/*.txt": 31, "steps/*.txt": 31}},
-  "hmc":             {"path": "data/hmc", "licence": "CC BY 4.0", "checksum": "SHA256SUMS.txt",
-                      "expect": {"recordings/SN[0-9][0-9][0-9].edf": 151, "recordings/SN*_sleepscoring.edf": 151}},
-  "sleep-edfx":      {"path": "data/sleep-edfx", "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt",
-                      "expect": {"sleep-cassette/*PSG.edf": 153, "sleep-cassette/*Hypnogram.edf": 153,
-                                 "sleep-telemetry/*PSG.edf": 44, "sleep-telemetry/*Hypnogram.edf": 44}},
-  "wesad":           {"path": "data/wesad", "licence": "non-commercial research, paper use only", "checksum": "none published",
-                      "expect": {"S*/S*.pkl": 15, "S*/S*_E4_Data.zip": 15}},
-  "wearable-stress": {"path": "data/wearable-stress", "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt",
-                      "expect": {"Wearable_Dataset/STRESS/*/IBI.csv": 37}},
-  "ppg-dalia":       {"path": "data/ppg-dalia", "licence": "non-commercial research, paper use only", "checksum": "none published",
-                      "expect": {"S*/S*.pkl": 15, "S*/S*_E4.zip": 15}},
-  "capture24":       {"path": "data/capture24", "licence": "CC BY 4.0", "checksum": "none published",
-                      "expect": {"P*.csv.gz": 151}},
-  "ptb-xl":          {"path": "data/ptb-xl", "licence": "CC BY 4.0", "checksum": "SHA256SUMS.txt",
-                      "expect": {"records100/*/*_lr.hea": 21799}},
-  "bidmc":           {"path": "data/bidmc", "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt",
-                      "expect": {"bidmc[0-9][0-9].hea": 53, "bidmc[0-9][0-9].breath": 53}},
-  "cinc2017":        {"path": "data/cinc2017", "licence": "ODC-By 1.0", "checksum": "none published",
-                      "expect": {"training2017.zip": 1, "REFERENCE-v3.csv": 1}},
-  "mitdb":           {"path": "data/mitdb", "licence": "ODC-By 1.0", "checksum": "SHA256SUMS.txt",
-                      "expect": {"[0-9][0-9][0-9].hea": 48, "[0-9][0-9][0-9].atr": 48}}
+  "nhanes": {
+    "path": "data/nhanes",
+    "licence": "public domain",
+    "checksum": "none published",
+    "expect": {
+      "*.XPT": 6
+    }
+  },
+  "nhanes-labs": {
+    "path": "data/nhanes-labs",
+    "licence": "public domain",
+    "checksum": "none published",
+    "expect": {
+      "*.XPT": 8
+    }
+  },
+  "sleepaccel": {
+    "path": "data/sleepaccel",
+    "licence": "ODC-By 1.0",
+    "checksum": "bundled SHA256SUMS.txt",
+    "expect": {
+      "labels/*.txt": 31,
+      "heart_rate/*.txt": 31,
+      "motion/*.txt": 31,
+      "steps/*.txt": 31
+    }
+  },
+  "hmc": {
+    "path": "data/hmc",
+    "licence": "CC BY 4.0",
+    "checksum": "SHA256SUMS.txt",
+    "expect": {
+      "recordings/SN[0-9][0-9][0-9].edf": 151,
+      "recordings/SN*_sleepscoring.edf": 151
+    }
+  },
+  "sleep-edfx": {
+    "path": "data/sleep-edfx",
+    "licence": "ODC-By 1.0",
+    "checksum": "SHA256SUMS.txt",
+    "expect": {
+      "sleep-cassette/*PSG.edf": 153,
+      "sleep-cassette/*Hypnogram.edf": 153,
+      "sleep-telemetry/*PSG.edf": 44,
+      "sleep-telemetry/*Hypnogram.edf": 44
+    }
+  },
+  "wesad": {
+    "path": "data/wesad",
+    "licence": "non-commercial research, paper use only",
+    "checksum": "none published",
+    "expect": {
+      "S*/S*.pkl": 15,
+      "S*/S*_E4_Data.zip": 15
+    }
+  },
+  "wearable-stress": {
+    "path": "data/wearable-stress",
+    "licence": "ODC-By 1.0",
+    "checksum": "SHA256SUMS.txt",
+    "expect": {
+      "Wearable_Dataset/STRESS/*/IBI.csv": 37
+    }
+  },
+  "ppg-dalia": {
+    "path": "data/ppg-dalia",
+    "licence": "non-commercial research, paper use only",
+    "checksum": "none published",
+    "expect": {
+      "S*/S*.pkl": 15,
+      "S*/S*_E4.zip": 15
+    }
+  },
+  "capture24": {
+    "path": "data/capture24",
+    "licence": "CC BY 4.0",
+    "checksum": "none published",
+    "expect": {
+      "P*.csv.gz": 151
+    }
+  },
+  "ptb-xl": {
+    "path": "data/ptb-xl",
+    "licence": "CC BY 4.0",
+    "checksum": "SHA256SUMS.txt",
+    "expect": {
+      "records100/*/*_lr.hea": 21799
+    }
+  },
+  "bidmc": {
+    "path": "data/bidmc",
+    "licence": "ODC-By 1.0",
+    "checksum": "SHA256SUMS.txt",
+    "expect": {
+      "bidmc[0-9][0-9].hea": 53,
+      "bidmc[0-9][0-9].breath": 53
+    }
+  },
+  "cinc2017": {
+    "path": "data/cinc2017",
+    "licence": "ODC-By 1.0",
+    "checksum": "none published",
+    "expect": {
+      "training2017.zip": 1,
+      "REFERENCE-v3.csv": 1
+    }
+  },
+  "mitdb": {
+    "path": "data/mitdb",
+    "licence": "ODC-By 1.0",
+    "checksum": "SHA256SUMS.txt",
+    "expect": {
+      "[0-9][0-9][0-9].hea": 48,
+      "[0-9][0-9][0-9].atr": 48
+    }
+  },
+  "ucddb": {
+    "path": "data/ucddb",
+    "licence": "ODC-By 1.0",
+    "checksum": "SHA256SUMS.txt",
+    "role": "CCD v2 confirmation (secondary)",
+    "expect": {
+      "ucddb[0-9][0-9][0-9].rec": 25,
+      "ucddb[0-9][0-9][0-9]_stage.txt": 25
+    }
+  },
+  "slpdb": {
+    "path": "data/slpdb",
+    "licence": "ODC-By 1.0",
+    "checksum": "SHA256SUMS.txt",
+    "role": "downloaded, not an endpoint",
+    "expect": {
+      "slp*.hea": 18
+    }
+  },
+  "georgia": {
+    "path": "data/georgia",
+    "licence": "CC BY 4.0",
+    "checksum": "SHA256SUMS.txt (Challenge 2021 subset)",
+    "role": "CCD v2 confirmation (primary)",
+    "expect": {
+      "g*/E*.hea": 10344
+    }
+  },
+  "ecg-arrhythmia": {
+    "path": "data/ecg-arrhythmia",
+    "licence": "CC BY 4.0",
+    "checksum": "SHA256SUMS.txt",
+    "role": "CCD v2 confirmation (primary)",
+    "expect": {
+      "WFDBRecords/*/*/JS*.hea": 45152
+    }
+  }
 }

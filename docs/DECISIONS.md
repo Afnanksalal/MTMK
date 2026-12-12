@@ -67,3 +67,12 @@ R-peak threshold fraction 0.15 (chosen on MIT-BIH by F1; MIT-BIH numbers are in-
 ### D21. Earlier results withdrawn
 The first-pass E2 results used E4 inter-beat intervals timed from the E4 session start while the WESAD and PPG-DaLiA labels follow the pickle's crop, 82 s to 26 min later. All first-pass results are replaced by this pipeline.
 
+### D22. CCD v2 as a pre-registered confirmation study
+After v1 failed its primary test, four independent reviews (docs/research/) diagnosed the failure and the protocol. v2 (fault-to-mask, layout support, test-time masking ensemble, SIRC score, routing to the zero-fill model) fits nothing to error labels. It was frozen in commit 9317ad9 (tag ccd2-prereg) before any confirmation data were built or scored. Reason: a redesign after seeing the test folds is only credible on untouched data with a frozen specification. Consequence: v1's 1 / 6 / 40 stays the reported v1 result; the v1 test folds are development data for v2.
+
+### D23. Confirmation data
+Georgia (Challenge 2021 public training slice) and Chapman-Shaoxing plus Ningbo (ecg-arrhythmia 1.0.0) are the primary sites; UCDDB is secondary; the MIT-BIH Polysomnographic Database is downloaded but not an endpoint. Labels (sinus rhythm statements only = normal) and exclusions were fixed before any summary. Inputs and labels are stored apart and score files are hashed before labels are joined. Reason: blind, auditable confirmation.
+
+### D24. Frozen code is the specification
+Computational speed-ups that would change random-draw order are not applied after the freeze, even if statistically equivalent. Bug fixes are allowed and are listed as deviations with their effect. Reason: verifiability of the pre-registered pipeline.
+

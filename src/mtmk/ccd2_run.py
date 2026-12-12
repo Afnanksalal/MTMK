@@ -152,7 +152,10 @@ def _run_job(task_name, fold, seed, path) -> str:
     for set_name, (X, M, units, index, scenarios) in sets.items():
         arrays[f"{set_name}/index"] = index
         if set_name == "dev":
-            arrays["dev/y"] = td.y[fi.test]
+            y_dev = td.y[fi.test]
+            if task.kind == "reg":  # targets in the robust-z units the model predicts (deviation 3)
+                y_dev = ((y_dev - scaler.median) / scaler.iqr).astype(np.float32)
+            arrays["dev/y"] = y_dev
         for sc in scenarios:
             parts: dict[str, list[np.ndarray]] = {}
             for start in range(0, len(X), EVAL_CHUNK):
