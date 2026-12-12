@@ -41,6 +41,17 @@
       "seed": 7
     }
   },
+  "primary_family_tasks": [
+    "E1",
+    "E1eeg",
+    "E2",
+    "E2act",
+    "E2cap",
+    "E3",
+    "E4",
+    "ECG12",
+    "ECG1"
+  ],
   "tasks": {
     "E1": {
       "description": "Sleep stage (wake, light, deep, REM) at the window's last 5-min bin from wearable-like channels",
@@ -579,5 +590,15 @@
     "primary_min_effect": 0.02,
     "resamples": 10000,
     "bootstrap_seed": 8
-  }
+  },
+  "pooling": [
+    [
+      "E2",
+      "E2multi"
+    ],
+    [
+      "E1",
+      "E1multi"
+    ]
+  ]
 }

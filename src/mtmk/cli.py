@@ -50,7 +50,7 @@ def cmd_aggregate(args) -> int:
             update_primary(t)
         else:
             aggregate(t)
-    primary_family([t for t in config.task_names() if _has_result(t)])
+    primary_family([t for t in config.primary_family_tasks() if _has_result(t)])
     return 0
 
 
@@ -153,6 +153,18 @@ def cmd_real_eval(args) -> int:
     return 0
 
 
+def cmd_pooling(args) -> int:
+    from . import pooling
+
+    ready = [p for p in pooling.pairs() if all(_has_result(t) for t in p)]
+    if not ready:
+        print("no pooling pair has results for both tasks yet")
+        return 1
+    res = pooling.run(ready)
+    print(f"wrote results/pooling.json ({', '.join(res)})")
+    return 0
+
+
 def cmd_all(args) -> int:
     args.primary_only = False
     for fn in (cmd_build, cmd_run, cmd_aggregate, cmd_reliability, cmd_export, cmd_report):
@@ -179,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         ("ccd2-run", cmd_ccd2_run, "CCD v2: score dev folds and confirmation sets from the saved models"),
         ("ccd2-hash", cmd_ccd2_hash, "CCD v2: hash every score file before labels are joined"),
         ("ccd2-eval", cmd_ccd2_eval, "CCD v2: join labels, evaluate, primary tests, render tables"),
+        ("pooling", cmd_pooling, "pooled vs base training on the datasets both tasks share"),
         ("ccd2-real-build", cmd_real_build, "CCD v2 real faults: build graded sets (grades kept apart)"),
         ("ccd2-real-run", cmd_real_run, "CCD v2 real faults: score graded sets from the saved models"),
         ("ccd2-real-hash", cmd_real_hash, "CCD v2 real faults: hash every score file before grades are joined"),

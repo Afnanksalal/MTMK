@@ -193,6 +193,12 @@ def load(name: str) -> TaskConfig:
     )
 
 
+def primary_family_tasks() -> list[str]:
+    """Tasks of the frozen CCD v1 primary family (Holm over these only). Tasks added later
+    (E1multi, E2multi, E4fit) report the same test per task but never enter the family."""
+    return list(_raw()["primary_family_tasks"])
+
+
 def ccd2_settings() -> dict:
     """The frozen CCD v2 study settings (configs/tasks.json, key 'ccd2')."""
     return dict(_raw()["ccd2"])
