@@ -291,7 +291,8 @@ install_sumlist() {
 }
 
 # PhysioNet refuses connections from a host that opens too many at once (seen
-# at ~40 parallel connections), so lanes keep to <= 8 connections each.
+# at ~40 parallel connections); PhysioNet also caps total throughput per host
+# (~350 KB/s seen), so more connections do not help.
 # DREAMT 2.2.0 (credentialed, PhysioNet Restricted Health Data License 1.5.0).
 # Requires a signed DUA and a ~/.netrc entry for physionet.org.  PhysioNet
 # rejects curl's default user agent on restricted projects, hence -A.
