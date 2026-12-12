@@ -36,7 +36,17 @@ Use the CPU build of PyTorch. The CUDA build works but was about 3 times slower 
 
 Approximate single-thread job times on the reference host: E2 and E2act 1 minute, E3 and E4 10 minutes, E1 and E1eeg 7 to 18 minutes, E2cap 15 minutes, ECG1 20 minutes, ECG12 about an hour. A full run takes several hours with 4 workers.
 
-## 4. Tests
+## 4. CCD v2 confirmation study
+
+```bash
+git checkout ccd2-prereg                 # the frozen specification (later commits add only fixes, see deviations)
+.venv/bin/mtmk build-confirm             # Georgia, ecg-arrhythmia, UCDDB; labels in separate files
+.venv/bin/mtmk ccd2-run --workers 3      # scores from the saved models; no retraining (about 10 CPU-hours per ECG12 seed)
+.venv/bin/mtmk ccd2-hash                 # compare with results/ccd2/score_hashes.json
+.venv/bin/mtmk ccd2-eval                 # joins labels, primary tests, docs/RESULTS_CCD2_TABLES.md
+```
+
+## 5. Tests
 
 ```bash
 make lint
@@ -44,7 +54,7 @@ make test        # unit tests, no data needed (CI runs these)
 make test-all    # adds integration tests on the real data and the MIT-BIH detector check
 ```
 
-## 5. What is checked automatically
+## 6. What is checked automatically
 
 - Tensor contracts, forbidden heads, unit registry and task configs (`tests/test_schema_config.py`).
 - No subject in two of train, validation, test and external sets (asserted in `data.fold_index` and tested on every built task).

@@ -21,6 +21,7 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 - Primary hypothesis (CCD beats C at selection under missingness) not supported: 1 of 47 Holm-corrected tests in favour, 6 against.
 - Robustness finding: mask-aware models break on single-lead ECG and stale values; zero-fill degrades gracefully.
 - All earlier first-pass results are withdrawn (D21).
+- CCD v2 pre-registered (tag ccd2-prereg) and confirmed on untouched Georgia and Chapman/Ningbo ECG: 3 of 4 primary tests pass (stale at both sites, lead I at Chapman); Georgia lead I fails because routing to the zero-fill model hurts there. See docs/RESULTS_CCD2.md.
 
 ## The four tensor contracts
 
@@ -46,7 +47,7 @@ Canonical channel order: rmssd, sdnn, rhr, skin_temp, spo2, activity, circadian,
 ## Next steps in order
 
 1. Paper draft from `docs/RESULTS.md` and `docs/RESULTS_TABLES.md`; frame CCD as a negative result with the validation-error diagnosis.
-2. Optional, pre-registered follow-up: a deferral rule with explicit staleness and unseen-layout detection, fitted on training-set out-of-fold predictions (more errors than the validation subjects provide).
+2. Paper framing: v1 negative, v2 pre-registered 3/4 with the routing failure explained by ablation; dead-lead detection in real data as a secondary finding. Any v3 (for example routing chosen per site) needs fresh, untouched data.
 3. Larger wearable PSG cohort for E1 if a data-use agreement becomes acceptable (DREAMT).
 
 ## Rules that must not drift

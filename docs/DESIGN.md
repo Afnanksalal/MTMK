@@ -118,6 +118,10 @@ Pooled out-of-fold predictions. Metrics: accuracy, balanced accuracy, macro-F1, 
 
 Parameters under 100k; TFLite export of C plus the deferral model with numerical parity against PyTorch; single-thread latency far under 10 ms per window (`results/export.json`).
 
-## 11. What this is not
+## 11. CCD v2
+
+A shift-aware deferral score with nothing fitted to error labels: fault-to-mask (exact-repeat runs above a training-derived threshold become missing), layout support (presence patterns seen in training), a test-time masking ensemble, a SIRC score combining confidence with A-versus-C disagreement, and routing of unsupported layouts to the zero-fill model. Specification: `docs/PREREGISTRATION_CCD2.md`; code: `src/mtmk/ccd2.py`.
+
+## 12. What this is not
 
 Not a clinical validation, not a metabolic score, not a diagnostic claim. Proxy labels (lab stress, activity, HbA1c group) are named as proxies.

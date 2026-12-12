@@ -8,9 +8,10 @@ No product framing, no diagnostic claims. Labels such as lab stress, activity cl
 
 ## Results at a glance
 
-Nine tasks, 10 public datasets for modelling and 2 for signal validation, 5-fold subject cross-validation, subject-level bootstrap CIs.
+Nine tasks, 10 public datasets for modelling, 2 for signal validation and 3 untouched confirmation sets, 5-fold subject cross-validation, subject-level bootstrap CIs.
 
-- **Coverage-conditioned deferral (CCD) does not beat the mask-aware model's own confidence.** Over 47 pre-specified tests (Holm-corrected) it was better in 1, worse in 6 and not different in 40. Validation sets with few errors let the deferral model fit noise.
+- **CCD v1, coverage-conditioned deferral, does not beat the mask-aware model's own confidence.** Over 47 pre-specified tests (Holm-corrected) it was better in 1, worse in 6 and not different in 40. Validation sets with few errors let the deferral model fit noise.
+- **CCD v2, a shift-aware deferral score, passes 3 of 4 pre-registered tests on two untouched 12-lead ECG sites** (55,442 recordings): selective risk (AURC) under stale values falls by 0.074 (Chapman/Ningbo) and 0.014 (Georgia), and under lead-I-only input by 0.058 (Chapman/Ningbo); at Georgia under lead I it is worse by 0.010, so the full hypothesis is not supported. Its fault detector also found dead leads in 3.4 percent of the "clean" Chinese recordings, which the mask-aware model got wrong 54 percent of the time. Frozen before any confirmation data were touched: [`docs/PREREGISTRATION_CCD2.md`](docs/PREREGISTRATION_CCD2.md), results in [`docs/RESULTS_CCD2.md`](docs/RESULTS_CCD2.md).
 - **Mask-aware training beats zero-fill** under channel and block loss on sleep, stress and activity tasks.
 - **Mask-aware models break on inputs they never saw:** a single ECG lead or stale values reported as fresh drop accuracy from 83 to 64 percent (PTB-XL, lead I) and from 75 to 47 percent (CinC, stale), while zero-fill degrades gracefully.
 - **Deep ensembles were the best selectors** where trained; MC dropout tracks C at no training cost.
@@ -42,6 +43,7 @@ make test                       # unit tests, no data needed
 
 ./datasets/download_core.sh     # about 85 GB, resumable, checksum-verified
 make all                        # check, build, run, aggregate, reliability, export, report
+make ccd2                       # CCD v2 study: confirmation builds, scoring, hashes, evaluation
 ```
 
 Details, run times and what each step writes: [`docs/REPRODUCE.md`](docs/REPRODUCE.md).
@@ -75,5 +77,7 @@ Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT
 - [`docs/DESIGN.md`](docs/DESIGN.md): schema, contracts, tasks, scenarios, evaluation design.
 - [`docs/METHODS.md`](docs/METHODS.md): every processing rule and model detail.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisions with reasons and consequences.
+- [`docs/PREREGISTRATION_CCD2.md`](docs/PREREGISTRATION_CCD2.md) and [`docs/RESULTS_CCD2.md`](docs/RESULTS_CCD2.md): the pre-registered CCD v2 confirmation study.
+- [`docs/research/`](docs/research/): the four independent reviews that diagnosed v1 and shaped v2.
 - [`datasets/AUDIT.md`](datasets/AUDIT.md): what each dataset really contains.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): workflow and how to add a dataset.

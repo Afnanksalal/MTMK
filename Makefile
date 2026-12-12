@@ -3,7 +3,7 @@ MTMK ?= .venv/bin/mtmk
 WORKERS ?= 4
 THREADS ?= 1
 
-.PHONY: install lint test test-all data check build run aggregate reliability export report all clean-runs
+.PHONY: install lint test test-all data check build run aggregate reliability export report all ccd2 clean-runs
 
 install:
 	uv venv .venv && uv pip install --python $(PY) torch --index-url https://download.pytorch.org/whl/cpu
@@ -43,6 +43,12 @@ report:
 	$(MTMK) report
 
 all: check build run aggregate reliability export report
+
+ccd2:
+	$(MTMK) build-confirm --workers 4
+	$(MTMK) ccd2-run --workers $(WORKERS) --threads $(THREADS)
+	$(MTMK) ccd2-hash
+	$(MTMK) ccd2-eval
 
 clean-runs:
 	rm -rf artifacts/runs artifacts/models
