@@ -80,7 +80,7 @@ Zero-fill (A), median-fill (B), mask-aware (C), C with temperature scaling, a ch
 
 ## Licences
 
-Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT.md`). WESAD and PPG-DaLiA allow non-commercial research use, which covers this work. No data are redistributed in this repository. Cite every dataset you use; `CITATION.cff` covers the software.
+Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT.md`). WESAD and PPG-DaLiA allow non-commercial research use, which covers this work. DREAMT is credentialed (PhysioNet Restricted Health Data License 1.5.0): get your own access, and never publish its values or per-subject results (D28). No data are redistributed in this repository. Cite every dataset you use; `CITATION.cff` covers the software.
 
 ## Documentation
 
@@ -89,5 +89,7 @@ Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisions with reasons and consequences.
 - [`docs/PREREGISTRATION_CCD2.md`](docs/PREREGISTRATION_CCD2.md) and [`docs/RESULTS_CCD2.md`](docs/RESULTS_CCD2.md): the pre-registered CCD v2 confirmation study.
 - [`docs/research/`](docs/research/): the four independent reviews that diagnosed v1 and shaped v2.
+- [`docs/PREREGISTRATION_CCD2_REAL.md`](docs/PREREGISTRATION_CCD2_REAL.md) and [`docs/RESULTS_CCD2_REAL.md`](docs/RESULTS_CCD2_REAL.md): CCD v2 on real sensor faults.
+- [`docs/datasets/`](docs/datasets/): data cards for the datasets added on 2026-12-12.
 - [`datasets/AUDIT.md`](datasets/AUDIT.md): what each dataset really contains.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): workflow and how to add a dataset.
