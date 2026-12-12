@@ -203,6 +203,14 @@ def main() -> int:
         return 1
     if not args.only:
         (OUT / ".verified").touch()
+        # Same one-line status record as datasets/download_core.sh; collated into data/STATUS.txt.
+        size = sum(p.stat().st_size for p in OUT.iterdir() if p.is_file())
+        status = DATA / ".status"
+        status.mkdir(exist_ok=True)
+        (status / "wearanize").write_text(
+            f"wearanize nights={len(list(OUT.glob('Sub*s[0-9].json')))} size={size / 1e9:.1f}G "
+            f"checksum=PASS({len(nights)}/{len(nights)} source parquet, publisher MANIFEST sha256; reduced to npz)\n"
+        )
     return 0
 
 
