@@ -165,6 +165,14 @@ def cmd_pooling(args) -> int:
     return 0
 
 
+def cmd_plots(args) -> int:
+    from .plots import render
+
+    for name, path in render(args.tasks or None).items():
+        print(f"{name}: {path or 'skipped (results missing)'}")
+    return 0
+
+
 def cmd_all(args) -> int:
     args.primary_only = False
     for fn in (cmd_build, cmd_run, cmd_aggregate, cmd_reliability, cmd_export, cmd_report):
@@ -191,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         ("ccd2-run", cmd_ccd2_run, "CCD v2: score dev folds and confirmation sets from the saved models"),
         ("ccd2-hash", cmd_ccd2_hash, "CCD v2: hash every score file before labels are joined"),
         ("ccd2-eval", cmd_ccd2_eval, "CCD v2: join labels, evaluate, primary tests, render tables"),
+        ("plots", cmd_plots, "draw docs/figures/*.png from results/ (names as arguments, default all)"),
         ("pooling", cmd_pooling, "pooled vs base training on the datasets both tasks share"),
         ("ccd2-real-build", cmd_real_build, "CCD v2 real faults: build graded sets (grades kept apart)"),
         ("ccd2-real-run", cmd_real_run, "CCD v2 real faults: score graded sets from the saved models"),

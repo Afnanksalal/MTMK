@@ -30,6 +30,7 @@ Use the CPU build of PyTorch. The CUDA build works but was about 3 times slower 
 .venv/bin/mtmk reliability               # results/reliability.json
 .venv/bin/mtmk export                    # artifacts/export/<task>/, results/export.json
 .venv/bin/mtmk report                    # docs/RESULTS_TABLES.md
+.venv/bin/mtmk plots                     # docs/figures/*.png, drawn from results/*.json only
 ```
 
 `make all` runs the same sequence. `mtmk run` skips jobs whose output already exists, so an interrupted run resumes. Delete `artifacts/runs/<task>` after changing a task's data or configuration.

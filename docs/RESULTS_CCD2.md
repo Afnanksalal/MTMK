@@ -4,6 +4,9 @@ Pre-registration: [`PREREGISTRATION_CCD2.md`](PREREGISTRATION_CCD2.md), frozen i
 
 ## 1. Primary result
 
+![CCD v2 primary tests](figures/ccd2_primary.png)
+
+
 Pre-registered rule: a test succeeds when Holm p < 0.05 and AURC(C) - AURC(CCD2) >= 0.01. The hypothesis needed all four.
 
 | Confirmation set, scenario | AURC C | AURC CCD v2 | Gain [95% CI] | p (Holm) | Success |

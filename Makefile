@@ -3,14 +3,15 @@ MTMK ?= .venv/bin/mtmk
 WORKERS ?= 4
 THREADS ?= 1
 
-.PHONY: install lint test test-all data data-extra check build run aggregate reliability export report all ccd2 multi ccd2-real clean-runs
+.PHONY: install lint test test-all data data-extra check build run aggregate reliability export report all ccd2 multi ccd2-real plots clean-runs
 
 install:
 	uv venv .venv && uv pip install --python $(PY) torch --index-url https://download.pytorch.org/whl/cpu
 	uv pip install --python $(PY) -e ".[dev,export]"
 
 lint:
-	.venv/bin/ruff check src tests
+	.venv/bin/ruff check .
+	.venv/bin/ruff format --check .
 
 test:
 	$(PY) -m pytest -m "not data and not export" -q
@@ -50,7 +51,10 @@ export:
 report:
 	$(MTMK) report
 
-all: check build run aggregate reliability export report
+plots:
+	$(MTMK) plots
+
+all: check build run aggregate reliability export report plots
 
 ccd2:
 	$(MTMK) build-confirm --workers 4
@@ -66,6 +70,7 @@ multi:
 	$(MTMK) aggregate $(MULTI)
 	$(MTMK) pooling
 	$(MTMK) report
+	$(MTMK) plots
 
 ccd2-real:
 	$(MTMK) ccd2-real-build --workers 4

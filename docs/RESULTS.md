@@ -15,6 +15,9 @@ All numbers come from `results/*.json`; the complete tables, every scenario and 
 
 ## 2. Full-coverage performance of the mask-aware model C
 
+![Accuracy of C at full coverage](figures/full_coverage_accuracy.png)
+
+
 | Task | Units (subjects) | Accuracy [95% CI] | AUROC | Macro-F1 | Majority share |
 |---|---|---|---|---|---|
 | E1 sleep, wearable-like | 11,460 windows (178) | 0.582 [0.565, 0.600] | 0.760 | 0.481 | 0.523 |
@@ -34,6 +37,11 @@ Reading these numbers:
 - E2act is near ceiling, so its selective differences are small in absolute terms.
 
 ## 3. Selective prediction under missingness (AURC, lower is better)
+
+![AURC by scenario and method](figures/aurc_by_scenario.png)
+
+![CCD v1 primary family](figures/ccd1_primary_family.png)
+
 
 | Task / scenario | A | B | C | C-mcd | C-ens | CCD-SN | CCD |
 |---|---|---|---|---|---|---|---|
@@ -65,6 +73,9 @@ C-ens exists only for the 3-seed tasks (E2, E2act, ECG12). On E4, `chan75` equal
 
 ## 5. Edge deployment
 
+![TFLite size and latency](figures/edge_export.png)
+
+
 The deployable model (C plus the CCD deferral model in one TFLite graph) is 109 to 275 KB. Parity with PyTorch is within 1.5e-6 on 64 held-out windows per task. Median single-thread latency on the shared 4 vCPU host is 0.03 to 0.7 ms per window (p95 up to 9.9 ms for the 12-lead model while other jobs loaded the machine), inside the 10 ms budget (`results/export.json`).
 
 ## 6. Limits
@@ -93,6 +104,8 @@ WESAD, wearable-stress and Stress-Predict give 1,693 windows from 85 subjects (1
 - **Pooling did not help the original datasets.** On identical windows, models trained with Stress-Predict matched the E2 models at full coverage (WESAD accuracy 0.830 to 0.823, difference -0.008 [-0.071, 0.048]; wearable-stress 0.912 to 0.907, -0.004 [-0.030, 0.024]). They were worse under block loss (WESAD -0.098 [-0.172, -0.025], wearable-stress -0.057 [-0.119, -0.002]).
 - **CCD v1 again did not beat C.** It was worse under chan25 (+0.016 AURC [0.004, 0.028]) and block loss (+0.014 [0.004, 0.023]) and not different elsewhere.
 - **Median-fill (B) ranked at least as well as mask-aware C** in every scenario (for example full coverage AURC 0.129 against 0.138). This is unlike E2, where C was best. The 3-seed ensemble of C was close to B (0.133 at full coverage).
+
+![Pooled minus base accuracy on identical windows](figures/pooling.png)
 
 ### E4fit: next-day trends from LifeSnaps Fitbit data
 

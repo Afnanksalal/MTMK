@@ -19,6 +19,12 @@ Nine tasks, 10 public datasets for modelling, 2 for signal validation and 3 unto
 - Signal pipeline: MIT-BIH R-peaks Se 99.47 percent / PPV 99.53 percent; BIDMC HR from PPG within 0.47 bpm of ECG.
 - Deployable TFLite models of 109 to 275 KB, PyTorch parity within 1.5e-6, median latency under 1 ms on one CPU thread.
 
+![CCD v2 primary tests on simulated faults](docs/figures/ccd2_primary.png)
+
+![CCD v2 on real sensor faults](docs/figures/ccd2_real_faults.png)
+
+Figures are drawn from `results/*.json` by `mtmk plots` (all of them: [`docs/figures/`](docs/figures/)).
+
 Findings and limits: [`docs/RESULTS.md`](docs/RESULTS.md). Every number with 95% CIs: [`docs/RESULTS_TABLES.md`](docs/RESULTS_TABLES.md), generated from `results/*.json`.
 
 ## What is in here
@@ -39,11 +45,11 @@ Findings and limits: [`docs/RESULTS.md`](docs/RESULTS.md). Every number with 95%
 ```bash
 uv venv .venv
 uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
-uv pip install --python .venv/bin/python -e ".[dev,export]"
+uv pip install --python .venv/bin/python -e ".[dev,export]"   # dev includes matplotlib for mtmk plots
 make test                       # unit tests, no data needed
 
 ./datasets/download_core.sh     # about 85 GB, resumable, checksum-verified
-make all                        # check, build, run, aggregate, reliability, export, report
+make all                        # check, build, run, aggregate, reliability, export, report, plots
 make ccd2                       # CCD v2 study: confirmation builds, scoring, hashes, evaluation
 
 make data-extra                 # datasets added 2026-12-12 (DREAMT needs a signed DUA)

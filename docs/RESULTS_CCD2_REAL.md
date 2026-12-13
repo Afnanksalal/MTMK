@@ -4,6 +4,9 @@ Pre-registration: `docs/PREREGISTRATION_CCD2_REAL.md`, tag `ccd2-real-prereg`. S
 
 ## Primary result
 
+![CCD v2 on real sensor faults](figures/ccd2_real_faults.png)
+
+
 The hypothesis is **not supported**: 1 of the 3 pre-registered tests succeeded.
 
 | Test | AUROC C | AUROC CCD2 | Gain | 95% CI | Holm p | Result |
