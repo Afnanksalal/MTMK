@@ -1,5 +1,7 @@
 # Free-living wearable datasets
 
+> Update 2026-12-13: this is the survey as written. The Nurse stress set it lists was dropped by the owner (D33); the other sets are tracked in `DATA_PLAN.md`.
+
 Checked 12 December 2026. No data files were downloaded. A set is **open** if the files can be fetched with no data-use agreement, no credentialing, and no emailed approval. A free account that is not a DUA (Kaggle, Dryad) is noted as such.
 
 **VERIFIED** means the repository page, its API, or the file URL was opened that day. **UNVERIFIED** means a claim comes from a paper or a card and was not re-read on the host.

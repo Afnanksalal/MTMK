@@ -16,7 +16,6 @@
 #   dataset names: nhanes nhanes-labs mitdb bidmc cinc2017 sleepaccel wesad ppg-dalia
 #                  sleep-edfx ptb-xl capture24 wearable-stress hmc ucddb slpdb ecg-arrhythmia georgia
 #                  dreamt psgwatch noise-holter cinc2011 bidsleep lifesnaps stress-predict
-#                  nurse-stress (needs Dryad access; see datasets/AUDIT.md)
 #   Wearanize+ is fetched and reduced by datasets/wearanize_extract.py instead.
 #   no arguments = download the whole core set in waves
 set -uo pipefail
@@ -387,37 +386,6 @@ download_lifesnaps() {
   flatten "$tmp"; rm -rf "$DATA/lifesnaps"; mv "$tmp" "$DATA/lifesnaps"; rm -f "$zip"
   touch "$DATA/lifesnaps/.verified"; ok lifesnaps
   record lifesnaps "files=$(find "$DATA/lifesnaps" -type f | wc -l) size=$(size_of "$DATA/lifesnaps") checksum=PASS(zenodo md5)"
-}
-
-# Nurse stress (Hosseini et al., Dryad doi:10.5061/dryad.5hqbzkh6f, CC0): each
-# Dryad file is fetched by id and verified against Dryad's published digest.
-download_nurse_stress() {
-  local api="https://datadryad.org" list="$PART/nurse-stress.list"
-  CURL_EXTRA=()
-  "$ROOT/.venv/bin/python" - "$api" > "$list" <<'PY' || { fail nurse-stress "Dryad file list"; return 1; }
-import json, sys, urllib.request
-api = sys.argv[1]
-def get(path):
-    return json.load(urllib.request.urlopen(api + path, timeout=120))
-ds = get("/api/v2/datasets/doi%3A10.5061%2Fdryad.5hqbzkh6f")
-ver = ds["_links"]["stash:version"]["href"]
-page = get(ver + "/files")
-algos = set()
-while True:
-    for f in page["_embedded"]["stash:files"]:
-        algos.add(f["digestType"])
-        dl = f["_links"]["stash:download"]["href"].lstrip("/")
-        print(f["digest"], f["path"], dl, sep="\t")
-    nxt = page["_links"].get("next")
-    if not nxt:
-        break
-    page = get(nxt["href"])
-if algos != {"sha-256"} and algos != {"md5"}:
-    sys.exit(f"unexpected digest types {algos}")
-print(sorted(algos)[0], file=sys.stderr)
-PY
-  local algo; algo=$(awk 'NR==1{print length($1)==64?"sha256":"md5"}' "$list")
-  install_sumlist nurse-stress "$api" "$list" 2 "$algo"
 }
 
 # Stress-Predict (Iqbal et al., GitHub, pinned commit for reproducibility).

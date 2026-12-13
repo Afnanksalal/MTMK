@@ -1,5 +1,7 @@
 # More open data for MTMK: ECG/PPG, stress, wrist activity and sleep
 
+> Update 2026-12-13: this is the survey as written. The Nurse stress set it lists was dropped by the owner (D33); the other sets are tracked in `DATA_PLAN.md`.
+
 Searched 2026-12-12. No data downloaded, no code changed. Constraint: public download with no data-use agreement (DUA) and no credentialing. Gated sets are listed separately at the end.
 
 ## How "verified" is defined

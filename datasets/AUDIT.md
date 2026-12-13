@@ -145,19 +145,20 @@ The project is a paper only. There is no product and no commercialisation (D13).
 
 ## Additions, 2026-12-12
 
-Downloaded by `datasets/download_core.sh` (PhysioNet sets queued by `datasets/physionet_queue.sh`) and `datasets/wearanize_extract.py`. One data card per dataset is in `docs/datasets/`: source, licence, what was fetched or skipped, channel and label mapping, and coverage measured on the real files. Decisions D25 to D32 explain the choices.
+Downloaded by `datasets/download_core.sh` (PhysioNet sets queued by `datasets/physionet_queue.sh`) and `datasets/wearanize_extract.py`. One data card per dataset is in `docs/datasets/`: source, licence, what was fetched or skipped, channel and label mapping, and coverage measured on the real files. Decisions D25 to D33 explain the choices.
 
 | Dataset | Role | Fetched | Checksum |
 |---|---|---|---|
-| dreamt (2.2.0) | E1multi train | `data_64Hz/` (100 nights), participant_info.csv, Metadata.txt; `data_100Hz/` skipped | PASS against PhysioNet SHA256SUMS.txt when the download completes |
+| dreamt (2.2.0) | E1multi train | `data_64Hz/` (100 nights), participant_info.csv, Metadata.txt; `data_100Hz/` skipped | pending: download in progress; verified against PhysioNet SHA256SUMS.txt when it completes |
 | wearanize (Wearanize+ OA PlugNPlay Parquet v1.1) | E1multi train | 100 nights reduced to E4, ActivPAL and score tracks (0.5 GB) | PASS 100/100 source parquet against publisher MANIFEST.txt before reduction |
 | psgwatch (Dataverse doi:10.58132/DCQYO1) | E1multi external | actigraphy.zip (unzipped), stage tags, headers, metadata.ods; 65 GB raw PSG skipped | PASS 82/82 (Dataverse md5) |
-| bidsleep (1.0.1) | E1multi external | all 253 nights | PASS against PhysioNet SHA256SUMS.txt when the download completes |
+| bidsleep (1.0.1) | E1multi external | all 253 nights | pending: download in progress; verified against PhysioNet SHA256SUMS.txt when it completes |
 | stress-predict (GitHub commit f49d2ea) | E2multi train | full repository | git commit pinned, no published sum |
 | lifesnaps (Zenodo 7229547) | E4fit train | rais_anonymized.zip unpacked (9.1 GB) | PASS (Zenodo md5) |
 | noise-holter (1.0.0) | CCD v2 real-fault confirmation, ECG1 | full project | PASS 24,524/24,524 |
 | cinc2011 (Challenge 2011 1.0.0) | CCD v2 real-fault confirmation, ECG12 | project zip plus set-a and set-b tarballs (set B never read) | none published; local SHA-256 of both tarballs in SHA256LOCAL.txt |
-| nurse stress (Dryad doi:10.5061/dryad.5hqbzkh6f) | not used | not downloaded: Dryad file downloads need an API bearer token or a browser session | n/a |
+
+The Nurse stress dataset (Dryad) was dropped by the owner's decision (D33), not for a technical reason.
 
 Licences of the additions:
 - PhysioNet Restricted Health Data License 1.5.0 (credentialed, no redistribution): DREAMT. See D28.

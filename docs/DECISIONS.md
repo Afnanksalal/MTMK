@@ -86,7 +86,7 @@ DREAMT, Wearanize+, Stress-Predict and LifeSnaps are pooled into new tasks (E1mu
 E1multi trains on PSG-scored wrist data (SleepAccel, HMC, DREAMT, Wearanize+). PSGWatch (accelerometer only) and BIDSleep (Dreem headband labels, multiple nights) are external shift tests. Stress-Predict is pooled into E2multi; it is the only balanced E2 source. LifeSnaps gets its own task, E4fit, with Fitbit units declared as alt units (steps per minute, Fitbit sleep hours, baseline-relative skin temperature). It is not scored against NHANES because the units differ. Noise Holter and CinC 2011 set A are real-fault confirmation sets only. Reason: label quality and unit compatibility decide the role, not dataset size. Details are in the data cards in docs/datasets/.
 
 ### D27. Download scope
-DREAMT: only `data_64Hz` (about 14 GB). `data_100Hz` (about 93 GB) repeats the E4 channels resampled, alongside PSG channels no head uses. Wearanize+: each PlugNPlay Parquet night is verified against the publisher MANIFEST, reduced to E4, ActivPAL and the score tracks, and deleted, which keeps 0.5 GB of 35 GB. PSGWatch: actigraphy, stage tags and headers, without the 65 GB of raw PSG. Nurse stress (Dryad) needs a Dryad API token or a browser session and is not downloaded. Reason: the disk budget, and the rule that only data a head consumes is fetched.
+DREAMT: only `data_64Hz` (about 14 GB). `data_100Hz` (about 93 GB) repeats the E4 channels resampled, alongside PSG channels no head uses. Wearanize+: each PlugNPlay Parquet night is verified against the publisher MANIFEST, reduced to E4, ActivPAL and the score tracks, and deleted, which keeps 0.5 GB of 35 GB. PSGWatch: actigraphy, stage tags and headers, without the 65 GB of raw PSG. Reason: the disk budget, and the rule that only data a head consumes is fetched.
 
 ### D28. DREAMT licence
 DREAMT is PhysioNet Restricted Health Data 1.5.0. No DREAMT values, rows or per-subject numbers enter the repository, tests, docs or exports; only pooled aggregates are reported. Releasing models trained on DREAMT is not decided and needs the licence holder's terms checked first.
@@ -102,3 +102,6 @@ The CCD v2 method and models are reused unchanged on Noise Holter (expert noise 
 
 ### D32. PhysioNet download discipline
 PhysioNet drops long transfers, refuses a host with about 40 connections open, and caps throughput at about 330 KB/s per host. Files are fetched by `datasets/fetch_one.sh`, which resumes and never restarts from zero. PhysioNet datasets are queued one after another by `datasets/physionet_queue.sh`.
+
+### D33. Nurse stress dropped
+The Nurse stress dataset (Dryad) is not used and no download step exists for it. Reason: owner decision, not a technical block. Stress-Predict, pooled into E2multi, already supplies balanced E4 stress data. Consequence: the E2 head has no real-workplace stress set; the limits section of `docs/RESULTS.md` already names the lab-protocol proxy.
