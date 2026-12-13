@@ -54,7 +54,7 @@ make data-extra                          # PSGWatch, LifeSnaps, Stress-Predict, 
 make multi                               # E1multi, E2multi, E4fit; results/pooling.json compares pooled and base models
 ```
 
-DREAMT needs a signed PhysioNet data-use agreement and a `~/.netrc` entry for physionet.org; the data must not be redistributed (D28). physionet.org caps throughput at about 330 KB/s per host, so DREAMT (14 GB) and BIDSleep (6 GB) take most of a day. Wearanize+ nights are verified and reduced one at a time (0.5 GB kept of 35 GB, D27).
+DREAMT needs a signed PhysioNet data-use agreement and a `~/.netrc` entry for physionet.org; the data must not be redistributed (D28). physionet.org caps throughput at about 330 KB/s per host, so DREAMT (14 GB) and BIDSleep (6 GB) take most of a day. Run long downloads outside your terminal session, for example `systemd-run --user --unit=mtmk-dl --working-directory=$PWD datasets/physionet_queue.sh dreamt bidsleep`; jobs started with `nohup` from a session that closes are killed with it. Wearanize+ nights are verified and reduced one at a time (0.5 GB kept of 35 GB, D27).
 
 ## 4c. CCD v2 on real sensor faults
 
