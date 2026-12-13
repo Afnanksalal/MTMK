@@ -4,6 +4,8 @@ Adapter: `src/mtmk/adapters/wearanize.py` (score helper: `wearanize_scores.py`).
 `wearanize`, root `data/wearanize`. Every number below was measured on the full 100-night release
 with the scripts described at the end.
 
+Role: E1multi `train` (D26). The adapter is registered as `wearanize`; the extractor and the score sidecar reader need `pyarrow`, declared in `pyproject.toml`.
+
 ## Source
 
 - Wearanize+ OA, Radboud Data Repository, doi 10.34973/xrmf-5726 (collection DSC_wrnzpoa_t0000925a_195_v1),
@@ -22,15 +24,17 @@ with the scripts described at the end.
 ACC (32 Hz), BVP (64 Hz), EDA, TEMP (4 Hz), HR (1 Hz), ActivPAL, score tracks, per-device metadata.
 Skipped: Zmax EEG/PPG and all PSG signals (no E1 head uses them).
 
-`wearanize_scores.py` adds `<Night>.scores.npz` (ManualScores1/2, Usleep; 100 files) read by HTTP
-range requests of the `SleepScores` column only (about 1 MB per night, no SHA check of the whole
-Parquet; the Parquet footer and page structure are validated by pyarrow, and each track length equals
-the E4 duration / 30 s on all 92 E4 nights). **Why:** in the Parquet the score tracks are split over
-device rows (Zmax row: Dreamento tracks, SOMNOscreen row: ManualScores1/2 and Usleep) and the
-extractor stops at the first row with scores, so none of the extracted `.npz` files holds
-ManualScores. The adapter prefers a `score_ManualScores1` array in the night file if the extractor is
-fixed, then falls back to the sidecar, and raises `FileNotFoundError` if neither exists.
-Nothing is skipped silently.
+The 100 nights on disk were extracted by extractor version 1, which stopped at the first device row
+with score tracks and so missed the ManualScores. `wearanize_scores.py` adds `<Night>.scores.npz`
+(ManualScores1/2, Usleep; 100 files) read by HTTP range requests of the `SleepScores` column only
+(about 1 MB per night, no SHA check of the whole Parquet; the Parquet footer and page structure are
+validated by pyarrow, and each track length equals the E4 duration / 30 s on all 92 E4 nights).
+**Why:** in the Parquet the score tracks are split over device rows (Zmax row: Dreamento tracks,
+SOMNOscreen row: ManualScores1/2 and Usleep). Extractor version 2 (`EXTRACTOR_VERSION` in
+`datasets/wearanize_extract.py`) collects the tracks from every device row into the night file
+(`score_<name>` arrays), and nights extracted by version 1 count as complete once their sidecar exists.
+The adapter prefers a `score_ManualScores1` array in the night file, then falls back to the sidecar,
+and raises `FileNotFoundError` if neither exists. Nothing is skipped silently.
 
 ## Layout
 

@@ -1,6 +1,6 @@
 # Noise Holter Database 1.0.0 (`noise-holter`)
 
-Role proposed: **confirmation** for the CCD v2 real-fault study, head **ECG1**. Not used for training.
+Role: **confirmation** for the CCD v2 real-fault study, head **ECG1**. Not used for training.
 
 ## Source
 
@@ -13,7 +13,7 @@ Role proposed: **confirmation** for the CCD v2 real-fault study, head **ECG1**. 
 
 `data/noise-holter/`: `README.md`, `LICENSE.txt`, `RECORDS`, `ANNOTATORS`, `SHA256SUMS.txt`, `wfdb_files/` with 6130 segments x 4 files (`.dat`, `.hea`, `.atr`, `.qrs`). Nothing was skipped.
 
-Discrepancy to be aware of: `RECORDS` and the README list **6255** segments (README: 258 patients); the distribution holds **6130** (125 listed segments absent, all from patients 233-240, and the published `SHA256SUMS.txt` has no entry for them). File name prefixes give 310 patient numbers (316 in `RECORDS`), so the README's 258 does not match the file names either. The adapter uses what is on disk and treats the prefix as the patient. Patient numbers are assumed to identify people; the dataset does not say so beyond the README ("258 two-lead recordings from distinct subjects"). Open question for the lead: whether the missing 125 segments are a PhysioNet-side omission or a download problem (the checksum file suggests the former).
+Discrepancy to be aware of: `RECORDS` and the README list **6255** segments (README: 258 patients); the distribution holds **6130** (125 listed segments absent, all from patients 233-240, and the published `SHA256SUMS.txt` has no entry for them). File name prefixes give 310 patient numbers (316 in `RECORDS`), so the README's 258 does not match the file names either. The adapter uses what is on disk and treats the prefix as the patient. Patient numbers are assumed to identify people; the dataset does not say so beyond the README ("258 two-lead recordings from distinct subjects"). Open question: whether the missing 125 segments are a PhysioNet-side omission or a download problem (the checksum file suggests the former).
 
 ## Content (from README and headers)
 
@@ -85,7 +85,7 @@ What the faults look like:
 - ECG1, not ECG12: two unnamed channels cannot fill 12 named leads, and zero-filling the rest is forbidden.
 - Both leads of a two-lead segment become two records. Their labels are identical by construction; analyses must cluster by patient, not by record.
 - Window start at the segment start, remainder dropped (not right-aligned): keeps windows disjoint and avoids duplicate content.
-- `y` is a vector so the lead, noise type and events travel with the label; the existing evaluator casts `y` to a scalar, see the notes in `docs/datasets/merge_notes/noise-holter.json`.
+- `y` is a vector so the lead, noise type and events travel with the label; `build_confirmation` stores the whole vector, and the real-fault evaluator (`src/mtmk/ccd2_real.py`) reads the quality grade from column 0 (`grade_column` in `configs/tasks.json`, key `ccd2_real`).
 - Events kept as flags only; the `.atr` beat annotations are unused.
 
 ## Known quality issues

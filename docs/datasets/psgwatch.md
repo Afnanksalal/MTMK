@@ -2,6 +2,8 @@
 
 Adapter: `src/mtmk/adapters/psgwatch.py` (reader: `_geneactiv.py`). Dataset name `psgwatch`, root `data/psgwatch`. Task: E1 (accelerometer-only).
 
+Role: E1multi `external` (accelerometer-only shift test, D26). The adapter is registered as `psgwatch`; `metadata.ods` is parsed with the standard library.
+
 ## Source
 - University of Warsaw Dataverse, doi:10.58132/DCQYO1, https://danebadawcze.uw.edu.pl/dataset.xhtml?persistentId=doi:10.58132/DCQYO1 . Version 1 (published 2025-10-29), author Piotr Biegański, Faculty of Physics, University of Warsaw.
 - Licence: CC BY 4.0 (file-level licence in the Dataverse API). Condition: attribution.

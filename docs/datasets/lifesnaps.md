@@ -1,12 +1,12 @@
 # LifeSnaps (Fitbit Sense, free-living) data card
 
-Adapter: `src/mtmk/adapters/lifesnaps.py` (dataset name `lifesnaps`). Task: E4 variant `E4fit` (configs/tasks.json; merge record in `docs/datasets/merge_notes/lifesnaps.json`).
+Adapter: `src/mtmk/adapters/lifesnaps.py` (dataset name `lifesnaps`). Task: E4 variant `E4fit` (`configs/tasks.json`; alt units `steps_per_min`, `fitbit_hours` and `degC_rel` in `configs/schema.json`). Results: `docs/RESULTS.md` section 8.
 
 ## Source
 
 - Yfantidou S, Karagianni C, Efstathiou S, Vakali A, Palotti J, Giakatos DP, Marchioro T, Kazlouski A, Ferrari E, Girdzijauskas S. LifeSnaps: a 4-month multi-modal dataset capturing unobtrusive snapshots of our lives in the wild. Scientific Data 2022. Zenodo record 7229547 (version 4, 2022-07-13), DOI 10.5281/zenodo.7229547.
 - Licence: CC BY 4.0 (attribution required; cite the paper and the Zenodo record).
-- Integrity: `rais_anonymized.zip` md5 `726afe263ab4b900a721eac19b2ca13a` (verified by the lead).
+- Integrity: `rais_anonymized.zip` md5 `726afe263ab4b900a721eac19b2ca13a` (verified against the Zenodo record by the downloader, `datasets/download_core.sh`).
 - 71 participants, Fitbit Sense, about four months in 2021 (CSV dates 2021-04-08 to 2022-01-22; per-participant spans differ). All timestamps are local wall-clock time (Zenodo description), so the hour of day is a real time of day. No time-zone field exists; a travelling participant would carry a shifted clock (not detectable).
 - Public, anonymised; no diagnostic labels. Nothing here is a diagnosis.
 
@@ -20,7 +20,7 @@ Adapter: `src/mtmk/adapters/lifesnaps.py` (dataset name `lifesnaps`). Task: E4 v
 | `sema.bson`, `surveys.bson`, `scored_surveys/` | not used | ecological momentary assessments and questionnaires, not needed for E4 |
 | mongo `heart_rate` (48.7 M), `calories`, `steps`, `distance`, `Wrist Temperature` (4.4 M per-minute), `estimated_oxygen_variation` | not used | the hourly CSV already carries steps, mean bpm and hourly mean temperature (checked below); oxygen variation is an infrared/red ratio, not SpO2 percent |
 
-The mongo pass reads only the 160-byte header of each document and decodes just the two wanted types (about 4 minutes). Result is cached as `artifacts/cache/lifesnaps/{sleep,hrv}.csv.gz` with a size/mtime signature; the cache is rebuilt when the source file changes. Needs `pymongo` (module `bson`) in `.venv`.
+The mongo pass reads only the 160-byte header of each document and decodes just the two wanted types (about 4 minutes). Result is cached as `artifacts/cache/lifesnaps/{sleep,hrv}.csv.gz` with a size/mtime signature; the cache is rebuilt when the source file changes. Needs `pymongo` (module `bson`), declared in `pyproject.toml`.
 
 ## Layout and time base
 
@@ -91,7 +91,7 @@ Reproduce: `lifesnaps.coverage_report()` and `lifesnaps.window_report()` (after 
 ## Role and trade-off for E4
 
 - **E4 `external` (train NHANES, test LifeSnaps) is invalid as is**: activity (MIMS vs steps), sleep_duration (NHANES algorithm vs Fitbit sleep log) and skin_temp (absent in NHANES, relative in LifeSnaps) have different units, and the model's per-unit-group scaler (DECISIONS D12) would map them to the same z-scale without meaning. NHANES also has no rmssd or skin_temp, so only two target channels would be shared.
-- **Proposed: its own task `E4fit` with `train` role** and units override `{activity: steps_per_min, sleep_duration: fitbit_hours, skin_temp: degC_rel}`. It evaluates the same question (next-day mean from 7 days under missingness) on real free-living missingness with 67 participants and subject-grouped 5-fold cross-validation. Cost: a smaller cohort than NHANES, overlapping windows (the effective sample is closer to the participant-weeks than to 3,513), healthy-volunteer and European sample, and a different device.
+- **Its own task `E4fit` with `train` role** (in `configs/tasks.json`) and units override `{activity: steps_per_min, sleep_duration: fitbit_hours, skin_temp: degC_rel}`. It evaluates the same question (next-day mean from 7 days under missingness) on real free-living missingness with 67 participants and subject-grouped 5-fold cross-validation. Cost: a smaller cohort than NHANES, overlapping windows (the effective sample is closer to the participant-weeks than to 3,513), healthy-volunteer and European sample, and a different device.
 - If a cross-dataset claim is wanted later, it needs a separately validated mapping and is not provided here.
 
 ## Known quality issues

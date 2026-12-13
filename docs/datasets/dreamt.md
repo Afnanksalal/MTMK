@@ -3,11 +3,12 @@
 ## Source and licence
 - Wang et al., *DREAMT: Dataset for Real-time sleep stage EstimAtion using Multisensor wearable Technology*, PhysioNet, version 2.2.0. https://physionet.org/content/dreamt/2.2.0/ (DOI and the citation text to be copied from the project page into the paper; the page was not re-fetched when this card was written).
 - Licence: PhysioNet Restricted Health Data License 1.5.0 (credentialed access). The licence forbids re-identification and sharing of access. This repository therefore holds no DREAMT values, rows, fixtures or per-subject numbers. Unit tests use synthetic frames; results may report pooled aggregates only.
-- Role proposed: E1 `train`, pooled with SleepAccel and HMC.
+- Role: E1multi `train`, pooled with SleepAccel, HMC and Wearanize+ (`configs/tasks.json`, D26). The adapter is registered as `dreamt`.
 
 ## Downloaded / skipped
-- Downloaded: `data_64Hz/S0xx_whole_df.csv` (100 participants), `participant_info.csv`, `Metadata.txt`, `LICENSE.txt`, `CHECKSUMS.sha256`.
-- Skipped: `data_100Hz/*_PSG_df.csv` (PSG channels are not wearable inputs and are not allowed as E1 features).
+- **Status: download pending.** The transfer is running through `datasets/physionet_queue.sh` (PhysioNet caps throughput per host, D32), so `data/dreamt` does not exist yet and `mtmk check-data` fails for it until the checksums pass. E1multi is not trained, and no result for it exists.
+- To be downloaded: `data_64Hz/S0xx_whole_df.csv` (100 participants), `participant_info.csv`, `Metadata.txt`, `LICENSE.txt`, `CHECKSUMS.sha256`.
+- Skipped: `data_100Hz/` (about 93 GB: the E4 channels resampled, plus PSG channels that are not wearable inputs and not allowed as E1 features; D27).
 - The adapter reads only `data_64Hz`. `participant_info.csv` (age, BMI, AHI) is not used, so no clinical covariate reaches the model.
 
 ## File layout (64 Hz files)
@@ -48,7 +49,7 @@ A night qualifies when it has at least 4 h of scored epochs (`sleepcommon.long_e
 Adults referred for a sleep study, many with obstructive sleep apnoea (Sleep_Disorders column of participant_info). Compared with SleepAccel (volunteers, Apple Watch) and HMC (clinical PSG, ECG only), DREAMT differs in device (E4 PPG/ACC at 64 Hz), disease mix (OSA, fragmented sleep, more wake and N1) and recording length. Pooled training therefore mixes a clinical-referral wearable cohort with others; report E1 results with and without DREAMT in training before drawing conclusions.
 
 ## Natural missingness and coverage
-**Not yet measured on complete files**: no DREAMT file had finished downloading when this card was written (all were `.part`, and the last row of each was truncated). Indicative numbers from two partially downloaded files longer than 1 h, over labelled 5-min bins only, are not evidence: rhr/rmssd/sdnn finite in about half of the bins, activity/movement_var/skin_temp in nearly all, resp_proxy and tod_sin never. Heart-rate-derived slots are missing mainly where the E4 withheld IBI during movement.
+**Not yet measured on complete files**: no DREAMT file had finished downloading when this card was last updated (all were `.part`, and the last row of each was truncated). Indicative numbers from two partially downloaded files longer than 1 h, over labelled 5-min bins only, are not evidence: rhr/rmssd/sdnn finite in about half of the bins, activity/movement_var/skin_temp in nearly all, resp_proxy and tod_sin never. Heart-rate-derived slots are missing mainly where the E4 withheld IBI during movement.
 
 To fill in once `data/dreamt` exists (run from the repo root, aggregates only, do not paste per-subject output into the repository):
 
@@ -57,19 +58,25 @@ import numpy as np
 from mtmk import config
 from mtmk.adapters import dreamt
 from mtmk.adapters.sleepcommon import long_enough
-task = config.load("E1"); n_ok = 0; lab = np.zeros(4, int); cov = []
+
+task = config.load("E1")
+n_ok = 0
+lab = np.zeros(4, int)
+cov = []
 for s in dreamt.subjects():
     r = dreamt.night(task, dreamt.read_frame(s), s)
     if r is None or not long_enough(r[2]):
         continue
-    n_ok += 1; m = r[1] >= 0
-    lab += np.bincount(r[1][m], minlength=4); cov.append(np.isfinite(r[0][m]).mean(0))
+    n_ok += 1
+    m = r[1] >= 0
+    lab += np.bincount(r[1][m], minlength=4)
+    cov.append(np.isfinite(r[0][m]).mean(0))
 print(len(dreamt.subjects()), n_ok, lab, np.mean(cov, 0).round(2))
 ```
 
 ## Decisions
 1. Use the 64 Hz files only: they hold exactly the wearable streams and avoid PSG channels.
-2. IBI, not the HR column, for rhr/rmssd/sdnn (brief), recovered from held values because no beat times are stored.
+2. IBI, not the HR column, for rhr/rmssd/sdnn (the adapter design), recovered from held values because no beat times are stored.
 3. Beat recovery limited to k <= 3 equal-interval beats per run; longer runs are treated as dropouts rather than invented beats.
 4. `check_g` and the timestamp-grid check raise instead of silently producing wrong units.
 5. resp_proxy and tod_sin NaN, with reasons above.

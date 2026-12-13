@@ -1,5 +1,7 @@
 # Stress-Predict (E2 adapter `stress-predict`)
 
+Role: E2multi `train`, pooled with WESAD and the wearable-device stress set (`configs/tasks.json`, D26). The adapter is registered as `stress-predict`; `Time_logs.xlsx` is read with `openpyxl`, declared in `pyproject.toml`.
+
 ## Source and licence
 - Iqbal T, Simpkin AJ, Roshan D, Glynn N, Killilea J, Walsh J, Molloy G, Ganly S, Ryman H, Coen E, Elahi A, Wijns W, Shahzad A. *Stress Monitoring Using Wearable Sensors: A Pilot Study and Stress-Predict Dataset.* Sensors 22(21):8135, 2022. https://doi.org/10.3390/s22218135
 - Repository: https://github.com/italha-d/Stress-Predict-Dataset, commit f49d2eae, cloned to `data/stress-predict`. No checksum file is published.

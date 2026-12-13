@@ -166,11 +166,12 @@
   "cinc2011": {
     "path": "data/cinc2011",
     "licence": "PhysioNet open access; exact licence text not read (physionet.org unreachable during development), confirm against https://physionet.org/content/challenge-2011/1.0.0/ and cite Silva, Moody, Celi, Computing in Cardiology 2011;38:273-276",
-    "checksum": "none published; local SHA-256 of set-a.tar.gz in data/cinc2011/SHA256LOCAL.txt",
+    "checksum": "none published; local SHA-256 of set-a.tar.gz and set-b.tar.gz in data/cinc2011/SHA256LOCAL.txt",
     "role": "confirmation",
     "expect": {
       "set-a/RECORDS-acceptable": 1,
-      "set-a/RECORDS-unacceptable": 1
+      "set-a/RECORDS-unacceptable": 1,
+      "set-a/[0-9]*.hea": 1000
     }
   },
   "dreamt": {

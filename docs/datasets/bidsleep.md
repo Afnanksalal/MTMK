@@ -4,9 +4,9 @@ Adapter: `src/mtmk/adapters/bidsleep.py`. Dataset name `bidsleep`, root `data/bi
 
 ## Status of this card
 
-physionet.org was unreachable from the build host while this was written (connection timeouts, the
-bulk download was saturating the link at roughly 50-100 kB/s), so the README and licence page
-were not read. Items marked **UNVERIFIED** come from the authors' public code or the paper abstract.
+**The download is pending.** PhysioNet caps throughput per host (D32), so all 253 nights are still being fetched through `datasets/physionet_queue.sh`. `data/bidsleep` does not exist yet and `mtmk check-data` fails for it until the checksums pass. E1multi's external test on BIDSleep has not been run and no number exists.
+
+When this card was written physionet.org was unreachable from the build host, so the README and licence page were not read. Items marked **UNVERIFIED** come from the authors' public code or the paper abstract.
 Full-set coverage numbers are **not measured yet**; a script to produce them is at the end.
 Measured so far: 1 complete night (Bidslab00/7: HR, labels, and the first ~25% of motion) plus the
 labels of Bidslab00/3 and Bidslab00/6.
@@ -21,7 +21,7 @@ labels of Bidslab00/3 and Bidslab00/6.
 - Participants: 47 healthy adults, 3-7 nights each (253 nights in the file list), Apple Watch Series 6
   worn on the wrist and a Dreem 2 headband.
 
-## Downloaded
+## To be downloaded
 
 All 253 nights x {`hr.csv`, `labels.mat`, `motion.csv`} plus `README.md`, `LICENSE.txt` and
 `SHA256SUMS.txt` (761 files in the download list). Nothing skipped.
@@ -95,7 +95,7 @@ On Bidslab00/7, HR coverage of scored bins was 100% (62 of 62 labeled bins; no g
 - No imputation of any kind.
 - No h5py path: the three `labels.mat` files read are MATLAB v5 and `loadmat` raises on v7.3, so a
   different format would fail at once rather than be misread.
-- Role proposal: `external` for E1. The reference is EEG-based but not PSG, the watch generation and
+- Role: `external` for E1multi (`configs/tasks.json`). The reference is EEG-based but not PSG, the watch generation and
   population differ from sleepaccel, and it contains 253 nights from 47 persons, which suits a
   multi-night shift test. Training on it is possible but would mix a weaker label source into the
   PSG-labelled training pool.
@@ -105,6 +105,7 @@ On Bidslab00/7, HR coverage of scored bins was 100% (62 of 62 labeled bins; no g
 ```python
 from mtmk import config
 from mtmk.adapters import bidsleep as b
+
 t = config.load("E1")
 for s in b.subjects():
     for n in b.nights(s):
