@@ -4,7 +4,7 @@ Everything below is implemented in `src/mtmk/` and parameterised by `configs/`. 
 
 ## 1. Data
 
-Twelve public datasets (thirteen downloads: NHANES accelerometry and NHANES labs are separate), downloaded by `datasets/download_core.sh` with checksum verification where the publisher provides it (`data/STATUS.txt`, `datasets/AUDIT.md`). No dataset requires a data-use agreement. Raw data are never committed.
+Twelve core public datasets (thirteen downloads: NHANES accelerometry and NHANES labs are separate), downloaded by `datasets/download_core.sh` with checksum verification where the publisher provides it (`data/STATUS.txt`, `datasets/AUDIT.md`). Eight datasets were added on 2026-12-12 (second table); they enter as new tasks, so the results of the core tasks stay reproducible (D25). The CCD v2 confirmation sets (Georgia, Chapman-Shaoxing and Ningbo, UCDDB) are described in `docs/PREREGISTRATION_CCD2.md`. Raw data are never committed. All sets except DREAMT are open; DREAMT is PhysioNet credentialed data, and no DREAMT values enter the repository (D28).
 
 | Dataset | Used for | Subjects used | Licence |
 |---|---|---|---|
@@ -20,6 +20,19 @@ Twelve public datasets (thirteen downloads: NHANES accelerometry and NHANES labs
 | PhysioNet/CinC Challenge 2017 (Clifford et al. 2017) | ECG1 | 8,528 recordings | ODC-By 1.0 |
 | MIT-BIH Arrhythmia (Moody and Mark 2001) | R-peak detector validation | 48 records | ODC-By 1.0 |
 | BIDMC PPG and respiration (Pimentel et al. 2017) | HRV and respiration validation | 53 records | ODC-By 1.0 |
+
+Added datasets (data cards in `docs/datasets/`):
+
+| Dataset | Used for | Subjects used | Licence |
+|---|---|---|---|
+| Wearanize+ OA PlugNPlay v1.1 (Sikder et al. 2025) | E1multi train | 92 nights | CC BY 4.0 |
+| Stress-Predict (Iqbal et al. 2022) | E2multi train | 35 | MIT |
+| LifeSnaps (Yfantidou et al. 2022) | E4fit | 67 of 71 | CC BY 4.0 |
+| PSGWatch (Biegański et al.) | E1multi external | 33 nights | CC BY 4.0 |
+| Noise Holter Database 1.0.0 | CCD v2 real faults, ECG1 | 197 patients | ODC-By 1.0 |
+| CinC Challenge 2011, set A (Silva et al. 2011) | CCD v2 real faults, ECG12 | 998 recordings | PhysioNet open access |
+| DREAMT 2.2.0 (Wang et al.) | E1multi train | pending (100 nights, download in progress) | PhysioNet Restricted Health Data 1.5.0 |
+| BIDSleep 1.0.1 (Song et al. 2025) | E1multi external | pending (47 people, 253 nights, download in progress) | PhysioNet open access |
 
 ## 2. Signal processing [`signal/`]
 
@@ -52,9 +65,22 @@ Each adapter turns one subject into samples in the task's tensor contract. Datas
 - **PTB-XL**: superdiagnostic classes from every diagnostic SCP statement; the official patient-disjoint folds (asserted).
 - **CinC 2017**: 300 Hz to 100 Hz (polyphase), mV, non-overlapping 9 s segments plus one right-aligned end segment, so no segment is padded.
 
+Adapters for the datasets added on 2026-12-12 (each is registered in `adapters/__init__.py`; details in the data cards):
+
+- **DREAMT** (`dreamt.py`). Reads only the 64 Hz files. The IBI column is forward-filled on the 64 Hz grid, so beats are recovered from the held runs (a run that holds at most three equal intervals is split into beats; a longer run is an E4 dropout and keeps its first beat only). rhr, rmssd and sdnn come from these beats, activity and movement_var from ACC (counts / 64), skin_temp from TEMP. resp_proxy and tod_sin are NaN: there is no validated respiration estimate and no clock. Labels are the 30 s PSG stages, 5-min bins by the 6-of-10 rule; nights under 4 h of scored epochs are dropped. The files are not yet on disk, so no coverage figure exists.
+- **Wearanize+** (`wearanize.py`, `wearanize_scores.py`). Reads the E4 arrays that `datasets/wearanize_extract.py` keeps from each Parquet night. rhr comes from BVP peaks (MAE 1.1 bpm against PSG ECG on 3 nights, against 2.4 for the E4 HR series). rmssd and sdnn stay NaN because BVP-derived RMSSD correlated with ECG at r = 0.46. Labels are ManualScores1. Bins are placed by sample index, never by the E4 start time in the JSON, which is hours off. 92 of the 100 nights have an E4.
+- **PSGWatch** (`psgwatch.py`, `_geneactiv.py`). GENEActiv accelerometer only: activity, movement_var and tod_sin are observed, the five other E1 slots are NaN. One wrist per night (the non-dominant one) and one device per wrist. Labels are the 20 s PSG page tags; the 5-min bin rule is applied to 20 s pages. Used as an external test of models trained with heart-rate slots.
+- **BIDSleep** (`bidsleep.py`). Apple Watch heart rate (bpm, binned) and acceleration, with the Dreem headband hypnogram as label. This is an EEG-based reference, not PSG. rhr, activity, movement_var and tod_sin are observed; rmssd, sdnn, skin_temp and resp_proxy are NaN. Subject is the person, record the night. External only; the data are not yet downloaded.
+- **Stress-Predict** (`stress_predict.py`). Empatica E4 IBI, TEMP and ACC through the same `e4common` rules as WESAD. Class 1 is the Stroop, interview and hyperventilation tasks, class 0 baseline and relax; windows start 15 minutes into the recording. Protocol times come from `Time_logs.xlsx` and the tags.
+- **LifeSnaps** (`lifesnaps.py`). Hourly Fitbit steps (`steps_per_min`), wrist temperature (`degC_rel`, baseline-relative), sleep-log hours (`fitbit_hours`) and 5-min HRV from the Mongo dump (reduced to a cache in `artifacts/cache/lifesnaps`). Hours with no value stay NaN; sleep is defined on worn hours only. rhr is always NaN (daily values only). Windows are 7 days from a local midnight with the next 24 h as target, stride 24 h.
+- **Noise Holter** (`noise_holter.py`). Each lead of each segment is one ECG1 record, resampled 200 to 100 Hz and cut into non-overlapping 9 s windows (no padding). The label vector carries the expert grade (Clean, N1, N2), noise type, lead and event flags. It is a confirmation set; its grade is not an ECG1 rhythm class.
+- **CinC 2011 set A** (`cinc2011.py`, with `challenge12.py`). 12 leads at 500 Hz resampled to 100 Hz, 10 s, one sample per record; label 0 acceptable, 1 unacceptable, from the organisers' lists. Dead leads are kept as recorded. Set B is never read.
+
 ## 4. Windows [`windows.py`]
 
 Sleep: 5-min bins; a bin's label is the stage held by at least 6 of its 10 epochs. E2 tasks: per-minute values, 5-min bins (temperature and activity need at least 3 valid minutes); a window's label is the class holding at least 4 of the last bin's 5 minutes. Every window of a task has the same context length (E1 and E1eeg 24 bins, E2 and E2act 3 bins, E2cap 24 bins, stride 1 bin for sleep, 1 minute for E2, 15 minutes for E2cap) and NaN before it (D14). The networks read only the context.
+
+The added tasks reuse these rules. E1multi and E2multi use the E1 and E2 window settings. E4fit (E4 head, LifeSnaps) takes 7 days of hourly rows from each local midnight, stride 24 h, and the mean of the next 24 rows as target for each observed channel; a window needs at least 50 percent of its 168 activity hours and 12 of the 24 target activity hours. Its windows overlap by 6 days, so folds are split by participant. E4fit declares alt units (`steps_per_min`, `fitbit_hours`, `degC_rel` in `configs/schema.json`); the scaler is fitted per unit group (D12), so Fitbit values are never mapped onto NHANES scales.
 
 ## 5. Splits and scaling [`splits.py`, `data.py`, `scaling.py`]
 
@@ -78,7 +104,7 @@ Training: AdamW (lr 2e-3, weight decay 1e-3), batch 128 (256 for NHANES), gradie
 - Temperature scaling: one temperature fitted by LBFGS on validation logits.
 - Presence gate: fraction of channels with any observation, ties broken by confidence.
 - MC dropout: 10 stochastic passes of C.
-- Deep ensemble: mean of C over 3 seeds (E2, E2act, ECG12).
+- Deep ensemble: mean of C over 3 seeds (E2, E2act, ECG12, and the added E2multi, E4fit and E1multi).
 - CCD-SN: the trained selection head.
 - **CCD**: standardised features [max probability, margin, normalised entropy, observed fraction of each channel, fraction of channels present] (regression: [mean predicted log-std, coverage features]); logistic regression (regression: ridge on log absolute error) fitted on the validation subjects, each drawn 4 times under the training scenarios. If every validation prediction is correct, CCD falls back to max probability (counted in the results).
 
@@ -91,3 +117,17 @@ Units are windows, except ECG1, where segment predictions and scores are average
 ## 10. Export [`export.py`]
 
 The deployable model is C plus the CCD deferral model. It is rebuilt as a TensorFlow module from the PyTorch weights (scaler, crop, network, deferral features and logistic layer in one graph), converted to TFLite, checked for parity on 64 held-out windows under channel loss, and timed single-threaded with the LiteRT interpreter (300 calls after 30 warm-up calls). `artifacts/export/<task>/contract.json` documents inputs, slot order, units, scaler, classes and outputs.
+
+## 11. Pooling comparison [`pooling.py`]
+
+`mtmk pooling` answers whether training on the added datasets helps the original ones. Pairs are listed in `configs/tasks.json` key `pooling` (E2 with E2multi, E1 with E1multi). For every dataset both tasks hold, windows are matched by the content hash (`sha1`) of input and label in the build manifests, so base and pooled models are scored on identical windows; matched labels are asserted equal. For each shared dataset and scenario, accuracy and AURC of C and CCD are computed per seed on the out-of-fold predictions and averaged over seeds. The difference (pooled minus base) has a 95 percent CI from a subject-cluster bootstrap (2,000 resamples, seed 11). Datasets only in the pooled task, and its external datasets, are reported on their own with bootstrap CIs, without a base to compare against. Output: `results/pooling.json`. Results for E2 against E2multi are in `docs/RESULTS.md` section 8; the E1 pair needs E1multi, which waits for DREAMT and BIDSleep, so it has no result yet.
+
+## 12. CCD v2 on real sensor faults [`ccd2_real.py`]
+
+Specification: `docs/PREREGISTRATION_CCD2_REAL.md`, frozen at tag `ccd2-real-prereg`. The CCD v2 method and the saved ECG1 and ECG12 models are unchanged. The data are recordings whose faults people graded: Noise Holter (ECG1; Clean, N1, N2 per lead-segment) and CinC 2011 set A (ECG12; acceptable or unacceptable per recording). No fault is simulated (scenario `full`), and none of these data was used for training or design.
+
+**Endpoint.** For a contrast (faulty grade against clean grade) the AUROC of the deferral ranking, which is minus each method's confidence score, with the faulty grade as the positive class. Per seed, the scores of the fold models are averaged; windows are averaged into records; AUROC is computed per seed and averaged over seeds. The statistic is AUROC(CCD2) - AUROC(C). The 95 percent CI and the two-sided p come from a cluster bootstrap (patients for Noise Holter, recordings for CinC 2011; 10,000 resamples, seed 8). Three primary tests (Noise Holter N2 vs Clean, N1 vs Clean, CinC 2011 unacceptable vs acceptable), Holm-corrected; a test succeeds with Holm p < 0.05 and a gain of at least 0.02, and the hypothesis stands only if all three succeed. Secondary, without a confirmatory claim: the same contrasts on units with no missing input value (`complete`), the AUROC of every method, the share of missing input values as a reference ranker, C's probability of its own `noisy` class for ECG1, and fault-mask and unsupported-layout flag rates by grade.
+
+**Blind order.** Each step is its own command, and files on disk enforce the order: `mtmk ccd2-real-build` writes inputs and grades to separate files; `mtmk ccd2-real-run` scores the inputs with every saved model and never reads grades; `mtmk ccd2-real-hash` writes the SHA-256 of every score file to `results/ccd2_real/score_hashes.json`, which is committed before the next step; `mtmk ccd2-real-eval` joins the grades.
+
+**Hash check.** `evaluate` calls `verify_hashes` first. It stops with an error if `score_hashes.json` is missing or if any score file differs from its recorded hash, so a score file cannot change after the grades are known. Result: 1 of 3 tests pass (`docs/RESULTS_CCD2_REAL.md`).

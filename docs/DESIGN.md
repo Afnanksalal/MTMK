@@ -21,6 +21,9 @@ Registered channels (excerpt; all in `configs/schema.json`):
 | spo2 | percent | 70 to 100 | 1 |
 | activity | g (mean ENMO) | 0 to 8 | 0.01 |
 | activity, NHANES | MIMS per valid minute | 0 to 200 | 1 |
+| activity, LifeSnaps | steps per minute (`steps_per_min`) | 0 to 250 | 1 |
+| skin_temp, LifeSnaps | degC relative to the wearer's baseline (`degC_rel`) | -12 to 8 | 0.1 |
+| sleep_duration, LifeSnaps | hours asleep in the clock hour (`fitbit_hours`) | 0 to 1 | none |
 | circadian | (1 + sin(2 pi h / 24)) / 2 | 0 to 1 | none |
 | sleep_duration | hours (NHANES: algorithm hours within the hour) | 0 to 16 (0 to 1) | none |
 | movement_var | g^2 | 0 to 64 | none |
@@ -29,6 +32,8 @@ Registered channels (excerpt; all in `configs/schema.json`):
 | eeg_delta .. eeg_beta | relative power | 0 to 1 | none |
 | emg_log | log10 uV | -3 to 4 | none |
 | ecg | mV | -10 to 10 | 0.05 |
+
+A task names the unit of a channel when it differs from the registry unit (`units` in `configs/tasks.json`; alt units in `configs/schema.json`). Standardisation is fitted per unit group, so NHANES MIMS, Fitbit steps and accelerometer g never share a scale (D12).
 
 Values outside the valid range become NaN (cleaning, not imputation). Clock-derived channels are NaN when a dataset has no absolute clock. Rectal temperature is never used as skin temperature. Algorithmic sleep is never a PSG label.
 
@@ -61,6 +66,16 @@ The thyroid head is removed and is rejected by the schema (`forbidden_heads`). F
 | ECG1 | ECG1 | normal, AF, other, noisy (record level) | CinC 2017 (8,528) | 5-fold CV, label-stratified |
 
 Subject counts are subjects with at least one window after cleaning.
+
+Tasks added on 2026-12-12 (D25, D26). They are new tasks, not changes to the nine above, and `primary_family_tasks` in `configs/tasks.json` keeps the CCD v1 Holm family at the original nine.
+
+| Task | Head | Label | Datasets | Protocol |
+|---|---|---|---|---|
+| E1multi | E1 | 4 stages (wake, light, deep, REM), PSG | SleepAccel (31), HMC (151), Wearanize+ (92), DREAMT (100, **pending download**); external: PSGWatch (33, accelerometer only), BIDSleep (47 people, **pending download**, Dreem labels) | 5-fold CV x 3 seeds, external shift tests. Not trained yet: it waits for DREAMT and BIDSleep |
+| E2multi | E2 | stress vs non-stress, lab protocol | WESAD (15), wearable-device stress (35), Stress-Predict (35) | 5-fold CV x 3 seeds |
+| E4fit | E4 | next-day channel means (regression), Fitbit units | LifeSnaps (67 of 71 participants) | 5-fold CV x 3 seeds, own units (`steps_per_min`, `fitbit_hours`, `degC_rel`) |
+
+Pooled tasks are compared with their base tasks on identical windows by `mtmk pooling` (pairs E2 with E2multi and E1 with E1multi; `results/pooling.json`, `docs/METHODS.md` section 11). The E1 pair has no result until E1multi is trained. Results of the two trained tasks: `docs/RESULTS.md` section 8.
 
 ## 4. Signal processing and cleaning
 
@@ -121,6 +136,10 @@ Parameters under 100k; TFLite export of C plus the deferral model with numerical
 ## 11. CCD v2
 
 A shift-aware deferral score with nothing fitted to error labels: fault-to-mask (exact-repeat runs above a training-derived threshold become missing), layout support (presence patterns seen in training), a test-time masking ensemble, a SIRC score combining confidence with A-versus-C disagreement, and routing of unsupported layouts to the zero-fill model. Specification: `docs/PREREGISTRATION_CCD2.md`; code: `src/mtmk/ccd2.py`.
+
+### Real sensor faults
+
+The same method and models, unchanged, on recordings whose faults people graded: Noise Holter (ECG1; expert grades Clean, N1, N2) and CinC 2011 set A (ECG12; acceptable or unacceptable). The endpoint is the AUROC of the deferral ranking for the faulty grade, CCD v2 against C's max-softmax, with a minimum gain of 0.02 and Holm correction over three tests. Blind order: inputs and grades are built apart, score files are written without grades, their SHA-256 hashes are committed, and the evaluator refuses to run if a score file changed. Pre-registration: `docs/PREREGISTRATION_CCD2_REAL.md` (tag `ccd2-real-prereg`); code: `src/mtmk/ccd2_real.py`; method detail: `docs/METHODS.md` section 12. Result: 1 of 3 tests pass. CCD v2 beats C on CinC 2011 (AUROC 0.72 against 0.49, dead and out-of-range leads) and adds nothing on Noise Holter (additive noise); see `docs/RESULTS_CCD2_REAL.md`.
 
 ## 12. What this is not
 
