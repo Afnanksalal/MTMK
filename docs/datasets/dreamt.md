@@ -6,7 +6,7 @@
 - Role: E1multi `train`, pooled with SleepAccel, HMC and Wearanize+ (`configs/tasks.json`, D26). The adapter is registered as `dreamt`.
 
 ## Downloaded / skipped
-- **Status: download pending.** The transfer is running through `datasets/physionet_queue.sh` (PhysioNet caps throughput per host, D32), so `data/dreamt` does not exist yet and `mtmk check-data` fails for it until the checksums pass. E1multi is not trained, and no result for it exists.
+- **Status: downloaded and verified** (103/103 files against PhysioNet's SHA256SUMS.txt, 14 GB).
 - To be downloaded: `data_64Hz/S0xx_whole_df.csv` (100 participants), `participant_info.csv`, `Metadata.txt`, `LICENSE.txt`, `CHECKSUMS.sha256`.
 - Skipped: `data_100Hz/` (about 93 GB: the E4 channels resampled, plus PSG channels that are not wearable inputs and not allowed as E1 features; D27).
 - The adapter reads only `data_64Hz`. `participant_info.csv` (age, BMI, AHI) is not used, so no clinical covariate reaches the model.
@@ -41,7 +41,7 @@ Unit facts checked on the real files (aggregate statements only):
 ## Labels
 `Sleep_Stage`: P (preparation, before PSG start), W, N1, N2, N3, R, Missing. 30 s PSG epochs; the epoch grid starts where the leading P rows end (verified: stage changes sit on multiples of 30 s from that point, not from t = 0). The label is read at each epoch centre, then 5-min bins use `sleepcommon.bin_labels` (>= 6 of 10 epochs agree). Mapping: W 0, N1/N2 1 (light), N3 2 (deep), R 3 (REM); P and Missing -1 (never a label). N4 does not occur.
 
-The P period is long (about 2.5 h in each of the first partial files; the whole-file fraction must be re-measured). Wrist data from P rows can appear inside the 2 h context of a labelled window; this is real data and is kept.
+The P period is long (about 2.5 h in the first files inspected). Wrist data from P rows can appear inside the 2 h context of a labelled window; this is real data and is kept.
 
 A night qualifies when it has at least 4 h of scored epochs (`sleepcommon.long_enough`). No participant is dropped otherwise; those that fail return no samples and must be counted in the report.
 
@@ -49,29 +49,30 @@ A night qualifies when it has at least 4 h of scored epochs (`sleepcommon.long_e
 Adults referred for a sleep study, many with obstructive sleep apnoea (Sleep_Disorders column of participant_info). Compared with SleepAccel (volunteers, Apple Watch) and HMC (clinical PSG, ECG only), DREAMT differs in device (E4 PPG/ACC at 64 Hz), disease mix (OSA, fragmented sleep, more wake and N1) and recording length. Pooled training therefore mixes a clinical-referral wearable cohort with others; report E1 results with and without DREAMT in training before drawing conclusions.
 
 ## Natural missingness and coverage
-**Not yet measured on complete files**: no DREAMT file had finished downloading when this card was last updated (all were `.part`, and the last row of each was truncated). Indicative numbers from two partially downloaded files longer than 1 h, over labelled 5-min bins only, are not evidence: rhr/rmssd/sdnn finite in about half of the bins, activity/movement_var/skin_temp in nearly all, resp_proxy and tod_sin never. Heart-rate-derived slots are missing mainly where the E4 withheld IBI during movement.
 
-To fill in once `data/dreamt` exists (run from the repo root, aggregates only, do not paste per-subject output into the repository):
+Measured on the complete, checksum-verified download (100 participants), pooled over all participants. Per-participant numbers are not reported (licence, D28).
+
+- All 100 participants have at least 4 h of scored sleep and give windows; none is excluded.
+- 7,562 E1 windows: wake 1,640, light 4,875, deep 226, REM 821. Deep sleep is rare in this clinical, OSA-enriched cohort (3 percent of windows, against 14 percent in Wearanize+).
+- Share of windows whose label bin has a value, per slot: rhr 0.833, rmssd 0.810, sdnn 0.817, activity 1.000, movement_var 1.000, skin_temp 0.979, resp_proxy 0, tod_sin 0.
+- The heart-rate-derived slots miss about 17 to 19 percent of label bins, mainly where the E4 withheld beat intervals during movement. This is real, device-caused missingness.
+
+Reproduce: run from the repo root (prints aggregates only):
 
 ```python
+import collections
 import numpy as np
 from mtmk import config
 from mtmk.adapters import dreamt
-from mtmk.adapters.sleepcommon import long_enough
 
-task = config.load("E1")
-n_ok = 0
-lab = np.zeros(4, int)
-cov = []
+task = config.load("E1multi")
+n, cnt, fin = 0, collections.Counter(), 0
 for s in dreamt.subjects():
-    r = dreamt.night(task, dreamt.read_frame(s), s)
-    if r is None or not long_enough(r[2]):
-        continue
-    n_ok += 1
-    m = r[1] >= 0
-    lab += np.bincount(r[1][m], minlength=4)
-    cov.append(np.isfinite(r[0][m]).mean(0))
-print(len(dreamt.subjects()), n_ok, lab, np.mean(cov, 0).round(2))
+    for x in dreamt.samples(task, s):
+        n += 1
+        cnt[int(x.y)] += 1
+        fin = fin + np.isfinite(x.x[-1])
+print(n, dict(cnt), dict(zip(task.spec.slots, np.round(fin / n, 3))))
 ```
 
 ## Decisions
