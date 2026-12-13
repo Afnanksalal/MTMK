@@ -5,7 +5,7 @@ Role: **confirmation** for the CCD v2 real-fault study, head **ECG1**. Not used 
 ## Source
 
 - PhysioNet, https://physionet.org/content/noise-holter-database/1.0.0/ (the page itself was unreachable from this machine while the card was written; everything below comes from the downloaded `README.md`, `LICENSE.txt`, `RECORDS`, `ANNOTATORS`, `SHA256SUMS.txt` and the WFDB files).
-- Title: "Noise Holter Database - a multi-device, multi-arrhythmia real-world clinical ECG signal quality benchmark". DOI and authors are on the PhysioNet page; take the citation from there when the study is written up (not copied here because it was not readable offline).
+- Citation: Fleury Q, Dubois R, Christophle-Boulard S, Extramiana F, Maison-Blanche P (2026). Noise Holter Database: a multi-device, multi-arrhythmia real-world clinical ECG signal quality benchmark (version 1.0.0). PhysioNet. https://doi.org/10.13026/8kac-hn03
 - Licence: Open Data Commons Attribution License v1.0 (ODC-By, `LICENSE.txt`). Attribution is the only condition. No restricted-data rules apply.
 - Integrity: `SHA256SUMS.txt` published with the dataset, verified 24524/24524 files (`data/STATUS.txt`).
 
