@@ -165,6 +165,6 @@ Licences of the additions:
 - CC BY 4.0: Wearanize+ OA, LifeSnaps, PSGWatch.
 - ODC-By 1.0: Noise Holter Database.
 - MIT: Stress-Predict.
-- PhysioNet open access, exact licence text still to be confirmed from the project pages: BIDSleep (LICENSE.txt arrives with the download), CinC 2011.
+- ODC-By 1.0: BIDSleep (LICENSE.txt), CinC 2011 (project page, read 2026-12-13).
 
 `data/.partial/wearanize.tmp` (18 MB) holds partial files from the abandoned full Wearanize+ download. It is not a dataset; it can be removed with the owner's approval.

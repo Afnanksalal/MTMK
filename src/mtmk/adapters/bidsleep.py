@@ -8,10 +8,12 @@ Channels: rhr (mean instantaneous HR per 5-min bin), activity (mean ENMO, g), mo
 need beat-to-beat intervals that the watch export does not hold; skin_temp and resp_proxy are
 not recorded. All five stay NaN.
 
-Labels: ``dreem_label`` holds one code per 30 s epoch, starting at ``recStart`` (a naive
-America/New_York wall-clock string). The reference is the Dreem headband's EEG scoring, not
-polysomnography. Codes (0 wake, 1 N1, 2 N2, 3 N3, 4 REM, 5 unscored) follow the dataset
-authors' SLAMSS-IFS code, which maps 1 and 2 to light, 3 to deep, 4 to REM and masks 5 out.
+Labels: ``expert_label`` holds one code per 30 s epoch, starting at ``recStart`` (a naive
+America/New_York wall-clock string). The dataset README describes it as the Dreem headband's
+automated scoring "manually reviewed and corrected by a sleep expert"; ``dreem_label`` is the
+uncorrected automated scoring and is not used. The reference is EEG-headband scoring, not
+polysomnography. Codes per the README: 0 wake, 1 N1, 2 N2, 3 N3, 4 REM, 5 unknown; 1 and 2 map
+to light, 3 to deep, 4 to REM, and 5 is masked out.
 """
 
 from __future__ import annotations
@@ -33,10 +35,10 @@ NAME = "bidsleep"
 TZ = ZoneInfo("America/New_York")  # recStart is local time of the study site (UMass Amherst)
 SUBJECT_PREFIX = "Bidslab"
 FILES = ("motion.csv", "hr.csv", "labels.mat")
-LABEL_KEY = "dreem_label"
+LABEL_KEY = "expert_label"  # README: expert-corrected; "dreem_label" is the raw automated scoring
 START_KEY = "recStart"
 START_FORMAT = "%Y-%m-%d %H:%M:%S"
-# Dreem codes -> 0 wake, 1 light (N1, N2), 2 deep (N3), 3 REM. Code 5 (unscored) and anything else -> -1.
+# README codes -> 0 wake, 1 light (N1, N2), 2 deep (N3), 3 REM. Code 5 (unscored) and anything else -> -1.
 STAGE_MAP = {0: 0, 1: 1, 2: 1, 3: 2, 4: 3}
 HR_MIN_PER_BIN = 10  # Watch HR arrives about every 5 s (~60 per 5 min); 10 is a sixth of that, as in sleepaccel
 ACC_FS = 50.0  # Hz, Apple Watch CMMotionManager rate used by the BIDSleep app
