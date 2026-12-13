@@ -243,9 +243,13 @@ install_physionet_files() {
   grep " $prefix" "$sums.all" | sed "s# $prefix# #" > "$tmp/SHA256SUMS.txt"
   local n; n=$(grep -c . "$tmp/SHA256SUMS.txt")
   if [ "$n" -eq 0 ]; then fail "$name" "no files under $prefix"; return 1; fi
-  ( cd "$tmp" && awk '{print $2}' SHA256SUMS.txt | while read -r f; do
-      [ -s "$f" ] || printf '%s\n' "$f"; done ) > "$PART/$name.todo"
-  ( cd "$tmp" && xargs -a "$PART/$name.todo" -P "$jobs" -I{} "$FETCH_ONE" "{}" "$base/$prefix{}" ) >>"$LOG" 2>&1
+  # Resume: fetch every file that is missing or fails its checksum (fetch_one resumes or redoes it).
+  ( cd "$tmp" && while read -r h f; do
+      { [ -s "$f" ] && [ "$(sha256sum "$f" | cut -d' ' -f1)" = "$h" ]; } || printf '%s\t%s\n' "$f" "$h"
+    done < SHA256SUMS.txt ) > "$PART/$name.todo"
+  ( cd "$tmp" && tr '\n' '\0' < "$PART/$name.todo" | xargs -0 -P "$jobs" -I{} bash -c '
+      IFS="	" read -r f h <<< "$1"
+      FETCH_HASH="sha256:$h" "'"$FETCH_ONE"'" "$f" "'"$base/$prefix"'$f"' _ {} ) >>"$LOG" 2>&1
   if ! ( cd "$tmp" && sha256sum -c --quiet SHA256SUMS.txt ) >>"$LOG" 2>&1; then
     fail "$name" "checksum mismatch or missing files; rerun to resume"; return 1
   fi
@@ -271,14 +275,14 @@ install_sumlist() {
   if [ "$n" -eq 0 ]; then fail "$name" "empty file list"; return 1; fi
   # Resume: only fetch files that are missing or fail their checksum.
   ( cd "$tmp" && "${algo}sum" -c "CHECKSUMS.$algo" 2>/dev/null | grep -v ': OK$' | sed 's/: FAILED.*$//; s/: No such.*$//' ) > "$PART/$name.bad" || true
-  awk -F'\t' 'NR==FNR{bad[$0]=1;next} ($2 in bad){u=($3!="")?$3:$2; gsub(/\+/,"%2B",u); gsub(/ /,"%20",u); print $2"\t"u}' \
+  awk -F'\t' 'NR==FNR{bad[$0]=1;next} ($2 in bad){u=($3!="")?$3:$2; gsub(/\+/,"%2B",u); gsub(/ /,"%20",u); print $2"\t"u"\t"$1}' \
       "$PART/$name.bad" "$list" > "$PART/$name.todo"
   log "$name: $(grep -c . "$PART/$name.todo") of $n files to fetch"
   local extra=""
   [ ${#CURL_EXTRA[@]} -gt 0 ] && extra=$(printf '%q ' "${CURL_EXTRA[@]}")
   ( cd "$tmp" && tr '\n' '\0' < "$PART/$name.todo" | xargs -0 -P "$jobs" -I{} bash -c '
-      rel="${1%%	*}"; url="${1#*	}"
-      "'"$FETCH_ONE"'" "$rel" "'"$base"'/$url" '"$extra"'' _ {} ) >>"$LOG" 2>&1
+      IFS="	" read -r rel url hash <<< "$1"
+      FETCH_HASH="'"$algo"':$hash" "'"$FETCH_ONE"'" "$rel" "'"$base"'/$url" '"$extra"'' _ {} ) >>"$LOG" 2>&1
   if ! ( cd "$tmp" && "${algo}sum" -c --quiet "CHECKSUMS.$algo" ) >>"$LOG" 2>&1; then
     fail "$name" "checksum mismatch or missing files; rerun to resume"; return 1
   fi
