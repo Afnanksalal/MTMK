@@ -4,5 +4,6 @@ title: "MTMK: selective prediction under sensor missingness for lightweight wear
 authors:
   - family-names: Salal
     given-names: Afnan K
-version: 0.2.0
+version: 0.3.0
+date-released: 2026-12-13
 license: MIT
