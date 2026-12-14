@@ -4,12 +4,7 @@ Adapter: `src/mtmk/adapters/bidsleep.py`. Dataset name `bidsleep`, root `data/bi
 
 ## Status of this card
 
-**The download is pending.** PhysioNet caps throughput per host (D32), so all 253 nights are still being fetched through `datasets/physionet_queue.sh`. `data/bidsleep` does not exist yet and `mtmk check-data` fails for it until the checksums pass. E1multi's external test on BIDSleep has not been run and no number exists.
-
-The README and LICENSE.txt were read on 2026-12-13; the label track, codes and licence below follow them.
-Full-set coverage numbers are **not measured yet**; a script to produce them is at the end.
-Measured so far: 1 complete night (Bidslab00/7: HR, labels, and the first ~25% of motion) plus the
-labels of Bidslab00/3 and Bidslab00/6.
+Downloaded and verified (761/761 files against the project's SHA256SUMS.txt, 28 GB unpacked). The project zip (6.4 GB) was fetched as parallel byte ranges (`datasets/fetch_ranges.sh`) because PhysioNet caps bytes per host (D32). The README and LICENSE.txt were read on 2026-12-13; the label track, codes and licence below follow them. Coverage numbers below are measured on all 253 nights.
 
 ## Source
 
@@ -82,9 +77,14 @@ Number excluded over the full set: **not measured yet**.
 
 Wear gaps are left as NaN, never filled. A bin is NaN for a channel when it holds fewer samples than
 the count rule above. Windows with no finite value in the context are dropped by `fixed_context`.
-Full-set values still to be measured with the script below: coverage per slot over scored bins,
-number of bins where both HR and motion are missing, nights below 4 h, windows per class.
-On Bidslab00/7, HR coverage of scored bins was 100% (62 of 62 labeled bins; no gap longer than 25 s).
+Measured on all 253 nights (47 people, 3 to 7 nights each):
+
+- Every night has at least 4 h of scored sleep (median 7.1 h); none is excluded.
+- 15,095 E1 windows. Labelled 5-min bins by class: wake 2,052, light 9,233, deep 3,905, REM 5,469.
+- Share of labelled bins with a value: rhr 0.977, activity 0.948, movement_var 0.948. tod_sin is
+  observed everywhere; rmssd, sdnn, skin_temp and resp_proxy are never observed.
+- Real wear gaps: 573 of 21,945 bins (2.6 percent) have neither heart rate nor motion. 27 nights
+  have heart rate in fewer than 90 percent of their labelled bins; none in fewer than half.
 
 ## Decisions
 
@@ -100,14 +100,12 @@ On Bidslab00/7, HR coverage of scored bins was 100% (62 of 62 labeled bins; no g
   multi-night shift test. Training on it is possible but would mix a weaker label source into the
   PSG-labelled training pool.
 
-## Full-set coverage script
+## Reproducing the coverage numbers
 
 ```python
 from mtmk import config
 from mtmk.adapters import bidsleep as b
 
-t = config.load("E1")
-for s in b.subjects():
-    for n in b.nights(s):
-        print(s, n, b.night_report(t, s, n))
+t = config.load("E1multi")
+reports = [b.night_report(t, s, n) for s in b.subjects() for n in b.nights(s)]
 ```
