@@ -166,3 +166,7 @@ Ad-hoc scripts run against the real data (not part of the repo): inventory, kapp
 window counts via the adapter functions (`night_samples`, `night_series`, `read_scores`); alignment
 scan with the movement/wake lag correlation and zero-padding scan; ECG-vs-BVP comparison with
 range-requested ECG. Reproduce the sidecars with `python -m mtmk.adapters.wearanize_scores`.
+
+## BIDS sidecars
+
+`data/wearanize/bids_sidecars/` holds the 474 small BIDS files (per-subject `channels.tsv`/`.json`, `eeg.json`, eegFloss artifact tables, `participants.tsv`) that the first, abandoned full download had fetched from the EDF release. All match the publisher MANIFEST.txt. No adapter reads them; they document the channels.

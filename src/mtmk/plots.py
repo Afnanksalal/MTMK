@@ -241,8 +241,9 @@ def pooling() -> Path | None:
         y = np.arange(len(names))[::-1]
         for yi, c in zip(y, cell, strict=True):
             sig = c["ci"][0] > 0 or c["ci"][1] < 0
-            ax.plot(c["ci"], [yi, yi], color=SIG if sig else NS, lw=1.4)
-            ax.plot(c["value"], yi, "o", color=SIG if sig else NS, ms=4)
+            col = (BETTER if c["value"] > 0 else SIG) if sig else NS
+            ax.plot(c["ci"], [yi, yi], color=col, lw=1.4)
+            ax.plot(c["value"], yi, "o", color=col, ms=4)
         ax.axvline(0, color="black", lw=0.8)
         ax.set_yticks(y)
         ax.set_yticklabels(names)

@@ -86,7 +86,7 @@ The deployable model (C plus the CCD deferral model in one TFLite graph) is 109 
 - Missingness is simulated on recorded data. Real device failures can be correlated with physiology in ways the scenarios do not reproduce.
 - The R-peak threshold was tuned on MIT-BIH.
 - The E4 regression error is in robust-z units of each fold's scaler.
-- DREAMT, SHHS and MESA were not used (data-use agreements); a larger wearable PSG cohort is the obvious next test of E1.
+- SHHS and MESA were not used (data-use agreements). DREAMT was added later in E1multi (section 8).
 
 ## 7. What this means for the method
 
@@ -94,7 +94,7 @@ The negative result is specific: a separately fitted deferral model needs many v
 
 ## 8. Added datasets (2026-12-12)
 
-New public datasets enter as new tasks so the results above stay reproducible (D25, D26). The CCD v1 Holm family is unchanged; the new tasks report the same CCD - C test per scenario without entering it. Tables: `RESULTS_TABLES.md`, sections E2multi and E4fit; numbers: `results/E2multi.json`, `results/E4fit.json`, `results/pooling.json`. Data cards: `docs/datasets/`.
+New public datasets enter as new tasks so the results above stay reproducible (D25, D26). The CCD v1 Holm family is unchanged; the new tasks report the same CCD - C test per scenario without entering it. Tables: `RESULTS_TABLES.md`, sections E1multi, E2multi and E4fit; numbers: `results/E1multi.json`, `results/E2multi.json`, `results/E4fit.json`, `results/pooling.json`. Data cards: `docs/datasets/`.
 
 ### E2multi: stress with Stress-Predict pooled in
 
@@ -114,6 +114,17 @@ LifeSnaps gives 3,513 seven-day windows from 67 participants, 5 folds x 3 seeds.
 - **Mask-aware C beats zero-fill A and median-fill B in every scenario** (full coverage AURC 0.211 against 0.241 and 0.227; stale 0.266 against 0.312 and 0.286).
 - **The 3-seed ensemble is the best selector in every scenario** (full 0.201, stale 0.240).
 - **CCD v1 is not different from C** in any scenario (differences -0.004 to +0.002 AURC, all CIs include 0).
+
+### E1multi: sleep staging with DREAMT and Wearanize+ pooled in
+
+SleepAccel, HMC, DREAMT and Wearanize+ give 25,474 training windows from 370 people (5 folds x 3 seeds). PSGWatch (33 nights) and BIDSleep (47 people, 253 nights) are external sets that no model trained on: 17,405 windows from 80 people.
+
+- **Accuracy is modest, as it is for 4-stage wrist staging generally.** C reaches 62.1 percent [60.8, 63.4] on held-out people (balanced accuracy 0.46, chance 0.25), against 58.2 percent for E1. Most of that gap comes from the dataset mix, so the per-dataset numbers below are the fair comparison. Light sleep is the majority class in every dataset (51 to 65 percent of windows).
+- **Pooling helped SleepAccel and left HMC unchanged.** On identical windows, models trained with DREAMT and Wearanize+ raised SleepAccel accuracy from 0.605 to 0.649 (+0.044 [0.019, 0.072]) and cut its AURC from 0.328 to 0.242 (-0.085 [-0.129, -0.042]). HMC stayed the same (accuracy -0.003 [-0.014, 0.009]). SleepAccel is the only small wrist-PSG set in E1; HMC, with ECG-derived inputs, already has 150 nights.
+- **Per dataset at full coverage (C):** DREAMT 68.4 percent [66.0, 70.8] (majority class 64.5), Wearanize+ 60.9 [58.8, 63.0] (majority 56.7).
+- **External shift tests:** PSGWatch (accelerometer only) 62.9 percent [59.1, 66.6] (majority 60.6); BIDSleep (Apple Watch, Dreem expert labels) 56.0 [54.4, 57.5] (majority 50.9). On BIDSleep, AURC rises to 0.369 against 0.281 on the held-out training-distribution people.
+- **The 3-seed ensemble is the best selector in every scenario**, held out and external (full coverage AURC 0.267 against 0.281 for C; external 0.356 against 0.362).
+- **CCD v1 is not better than C anywhere.** It is worse under quantisation (+0.0065 AURC [0.001, 0.012]) and not different in the other five scenarios.
 
 ### CCD v2 on real sensor faults
 

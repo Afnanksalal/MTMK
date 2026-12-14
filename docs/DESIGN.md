@@ -71,7 +71,7 @@ Tasks added on 2026-12-12 (D25, D26). They are new tasks, not changes to the nin
 
 | Task | Head | Label | Datasets | Protocol |
 |---|---|---|---|---|
-| E1multi | E1 | 4 stages (wake, light, deep, REM), PSG | SleepAccel (31), HMC (151), Wearanize+ (92), DREAMT (100, **pending download**); external: PSGWatch (33, accelerometer only), BIDSleep (47 people, **pending download**, Dreem labels) | 5-fold CV x 3 seeds, external shift tests. Not trained yet: it waits for DREAMT and BIDSleep |
+| E1multi | E1 | 4 stages (wake, light, deep, REM), PSG | SleepAccel (31), HMC (151), Wearanize+ (92), DREAMT (100); external: PSGWatch (33, accelerometer only), BIDSleep (47 people, 253 nights, expert-corrected Dreem labels) | 5-fold CV x 3 seeds, external shift tests |
 | E2multi | E2 | stress vs non-stress, lab protocol | WESAD (15), wearable-device stress (35), Stress-Predict (35) | 5-fold CV x 3 seeds |
 | E4fit | E4 | next-day channel means (regression), Fitbit units | LifeSnaps (67 of 71 participants) | 5-fold CV x 3 seeds, own units (`steps_per_min`, `fitbit_hours`, `degC_rel`) |
 

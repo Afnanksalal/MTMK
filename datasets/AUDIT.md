@@ -149,10 +149,10 @@ Downloaded by `datasets/download_core.sh` (PhysioNet sets queued by `datasets/ph
 
 | Dataset | Role | Fetched | Checksum |
 |---|---|---|---|
-| dreamt (2.2.0) | E1multi train | `data_64Hz/` (100 nights), participant_info.csv, Metadata.txt; `data_100Hz/` skipped | pending: download in progress; verified against PhysioNet SHA256SUMS.txt when it completes |
+| dreamt (2.2.0) | E1multi train | `data_64Hz/` (100 nights), participant_info.csv, Metadata.txt; `data_100Hz/` skipped | PASS 103/103 (PhysioNet SHA256SUMS.txt) |
 | wearanize (Wearanize+ OA PlugNPlay Parquet v1.1) | E1multi train | 100 nights reduced to E4, ActivPAL and score tracks (0.5 GB) | PASS 100/100 source parquet against publisher MANIFEST.txt before reduction |
 | psgwatch (Dataverse doi:10.58132/DCQYO1) | E1multi external | actigraphy.zip (unzipped), stage tags, headers, metadata.ods; 65 GB raw PSG skipped | PASS 82/82 (Dataverse md5) |
-| bidsleep (1.0.1) | E1multi external | all 253 nights | pending: download in progress; verified against PhysioNet SHA256SUMS.txt when it completes |
+| bidsleep (1.0.1) | E1multi external | all 253 nights (project zip, 28 GB unpacked) | PASS 761/761 (bundled SHA256SUMS.txt) |
 | stress-predict (GitHub commit f49d2ea) | E2multi train | full repository | git commit pinned, no published sum |
 | lifesnaps (Zenodo 7229547) | E4fit train | rais_anonymized.zip unpacked (9.1 GB) | PASS (Zenodo md5) |
 | noise-holter (1.0.0) | CCD v2 real-fault confirmation, ECG1 | full project | PASS 24,524/24,524 |
