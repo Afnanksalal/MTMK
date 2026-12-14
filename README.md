@@ -18,7 +18,7 @@ Twelve tasks, 16 public datasets for modelling, 2 for signal validation and 5 un
 - **Mask-aware models break on inputs they never saw:** a single ECG lead or stale values reported as fresh drop accuracy from 83 to 64 percent (PTB-XL, lead I) and from 75 to 47 percent (CinC, stale), while zero-fill degrades gracefully.
 - **Deep ensembles were the best selectors** where trained; MC dropout tracks C at no training cost.
 - Signal pipeline: MIT-BIH R-peaks Se 99.47 percent / PPV 99.53 percent; BIDMC HR from PPG within 0.47 bpm of ECG.
-- Deployable TFLite models of 109 to 275 KB, PyTorch parity within 1.5e-6, median latency under 1 ms on one CPU thread.
+- Deployable TFLite models for all 12 tasks, 109 to 275 KB, PyTorch parity within 1.5e-5 (1.5e-6 for the classifiers), median latency under 1 ms on one CPU thread.
 
 ![CCD v2 primary tests on simulated faults](docs/figures/ccd2_primary.png)
 

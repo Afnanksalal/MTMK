@@ -76,7 +76,7 @@ C-ens exists only for the 3-seed tasks (E2, E2act, ECG12). On E4, `chan75` equal
 ![TFLite size and latency](figures/edge_export.png)
 
 
-The deployable model (C plus the CCD deferral model in one TFLite graph) is 109 to 275 KB. Parity with PyTorch is within 1.5e-6 on 64 held-out windows per task. Median single-thread latency on the shared 4 vCPU host is 0.03 to 0.7 ms per window (p95 up to 9.9 ms for the 12-lead model while other jobs loaded the machine), inside the 10 ms budget (`results/export.json`).
+The deployable model (C plus the CCD deferral model in one TFLite graph) is 109 to 275 KB. Every task is exported, including E1multi, E2multi and E4fit. Parity with PyTorch is within 1.5e-6 on 64 held-out windows per task, except E4fit at 1.5e-5 (a regression head in robust-z units). Median single-thread latency on the shared 4 vCPU host is 0.02 to 0.7 ms per window (p95 up to 9.9 ms for the 12-lead model while other jobs loaded the machine), inside the 10 ms budget (`results/export.json`).
 
 ## 6. Limits
 
