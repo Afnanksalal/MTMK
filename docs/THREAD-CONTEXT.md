@@ -1,6 +1,6 @@
 # Thread context (handoff brief)
 
-Updated 2026-12-13. Use this to start a fresh thread in the MTMK project without re-reading the old chat.
+Updated 2026-12-14. Use this to start a fresh thread in the MTMK project without re-reading the old chat.
 
 ## What MTMK is
 
@@ -9,7 +9,7 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 ## Where things are
 
 - Project root: `/home/mr_goblin007a_gmail_com/research/mtmk`; environment `.venv`; command `.venv/bin/mtmk` (run `mtmk --help` for the steps).
-- Design and methods: `docs/DESIGN.md`, `docs/METHODS.md`. Decisions D1 to D33: `docs/DECISIONS.md`.
+- Design and methods: `docs/DESIGN.md`, `docs/METHODS.md`. Decisions D1 to D35: `docs/DECISIONS.md`.
 - Results: `docs/RESULTS.md` (v1 and added tasks), `docs/RESULTS_CCD2.md` (v2, simulated faults), `docs/RESULTS_CCD2_REAL.md` (v2, real faults); tables in the `*_TABLES.md` files; numbers in `results/*.json`.
 - Pre-registrations: `docs/PREREGISTRATION_CCD2.md` (tag `ccd2-prereg`), `docs/PREREGISTRATION_CCD2_REAL.md` (tag `ccd2-real-prereg`).
 - Datasets: `datasets/MANIFEST.md` (inventory), `datasets/AUDIT.md` (what the files contain), `docs/datasets/*.md` (one card per added dataset), `configs/datasets.json` (expected file counts, checked by `mtmk check-data`).
@@ -26,6 +26,7 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
   - E4fit (LifeSnaps Fitbit data; 3,513 windows, 67 participants, real gaps): mask-aware C beats zero-fill A and median-fill B in every scenario (full-coverage AURC 0.211 against 0.241 and 0.227); the 3-seed ensemble is the best selector (0.201); CCD v1 is not different from C.
   - E1multi (SleepAccel, HMC, DREAMT, Wearanize+; 25,474 windows, 370 people; external PSGWatch and BIDSleep, 17,405 windows, 80 people): C accuracy 62.1 percent (balanced 0.46). Pooling helped SleepAccel (+0.044 accuracy [0.019, 0.072], AURC -0.085) and left HMC unchanged. External: PSGWatch 62.9 percent, BIDSleep 56.0 percent. The 3-seed ensemble is the best selector everywhere; CCD v1 never beats C.
   - Source: `docs/RESULTS.md` section 8, `results/E1multi.json`, `results/E2multi.json`, `results/E4fit.json`, `results/pooling.json`.
+- **MTMK v2 dual track (D35).** The code trains fold-specific high-capacity teachers and masked edge students, with a raw edge ablation and sequence decoding on natural trajectories. The CPU benchmark and local export status are tracked separately in `results/v2/` and `artifacts/export_v2/`; see `docs/REPRODUCE.md`.
 - **Downloads complete.** DREAMT (`data_64Hz`, 103/103 files) and BIDSleep (761/761 files) passed PhysioNet's checksums. Long PhysioNet downloads run as user services (`systemd-run --user`, see REPRODUCE), with one writer per file (`fetch_one.sh`) or parallel byte ranges for project zips (`fetch_ranges.sh`). DREAMT values must not enter the repository (D28).
 - **Dropped.** Nurse stress (Dryad) by the owner's decision (D33). DREAMT `data_100Hz`, Wearanize+ raw Parquet nights and PSGWatch raw PSG were never kept (D27).
 - **Data check.** `mtmk check-data` passes for every dataset (all entries, STATUS lines, no partial or failed downloads).

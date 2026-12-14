@@ -131,3 +131,35 @@ Specification: `docs/PREREGISTRATION_CCD2_REAL.md`, frozen at tag `ccd2-real-pre
 **Blind order.** Each step is its own command, and files on disk enforce the order: `mtmk ccd2-real-build` writes inputs and grades to separate files; `mtmk ccd2-real-run` scores the inputs with every saved model and never reads grades; `mtmk ccd2-real-hash` writes the SHA-256 of every score file to `results/ccd2_real/score_hashes.json`, which is committed before the next step; `mtmk ccd2-real-eval` joins the grades.
 
 **Hash check.** `evaluate` calls `verify_hashes` first. It stops with an error if `score_hashes.json` is missing or if any score file differs from its recorded hash, so a score file cannot change after the grades are known. Result: 1 of 3 tests pass (`docs/RESULTS_CCD2_REAL.md`).
+
+## MTMK v2 teacher and edge student
+
+The v2 benchmark uses the frozen v1 task data, subject folds, evaluation units and
+missingness draws. Waveform conditioning marks long exact repeats as missing and
+subtracts a mask-aware moving baseline. Wearable conditioning provides scaled
+levels, within-window deviations and first differences with an observed-pair mask.
+Training-fold data determine the scaler and ECG flatline threshold.
+
+Masked reconstruction and a representation consistency objective initialize the
+encoder. Auxiliary pools use compatible channel units and exclude validation,
+test and external subjects. DREAMT contributes only to E1multi. The training
+runner fits the high-capacity teachers on each fold's training subjects before
+training the edge models. Classification distillation averages teacher class
+probabilities at temperature 2. Regression distillation combines the teachers'
+predictive means and variances. Students see corrupted masks and learn from
+teacher targets computed with the original training masks. The edge baseline
+uses the same architecture and supervised recipe without teacher targets.
+Single-seed tasks have one teacher, following the frozen seed schedule.
+
+The inner validation fold selects temperature, prior adjustment, deferral
+coverage weight and sequence settings. For natural trajectories, the causal
+filter uses current and past predictions and the offline smoother also uses
+future predictions from the same record. Both are reported separately from the
+single-window student. TFLite contains the conditioner, student, calibration
+and deferral score. Sequence parameters are included in the export contract.
+
+All distilled seeds within a fold share the same teacher ensemble targets.
+Their seed spread therefore measures student fitting variability conditional
+on that teacher ensemble. Test-set ensemble confidence uses the pooled
+predictive distribution. Individual student confidence also uses its
+validation-fitted coverage penalty.

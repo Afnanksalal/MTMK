@@ -182,6 +182,73 @@ def cmd_all(args) -> int:
     return 0
 
 
+def cmd_v2_run(args) -> int:
+    from .runner_v2 import run_all
+
+    names = _tasks(args.tasks)
+    ecg = [name for name in names if name.startswith("ECG")]
+    run_all([name for name in names if name not in ecg], workers=args.workers, threads=args.threads)
+    run_all(ecg, workers=1, threads=args.threads)
+    return 0
+
+
+def cmd_v2_aggregate(args) -> int:
+    from .aggregate_v2 import aggregate_all
+
+    aggregate_all(_tasks(args.tasks))
+    return 0
+
+
+def cmd_v2_export(args) -> int:
+    from .export_v2 import export_all
+
+    print(json.dumps(export_all(_tasks(args.tasks)), indent=2))
+    return 0
+
+
+def cmd_v2_confirm(args) -> int:
+    from .confirm_v2 import evaluate
+
+    evaluate()
+    return 0
+
+
+def cmd_v2_report(args) -> int:
+    from .paths import RESULTS_V2
+    from .report_v2 import render, render_summary
+
+    names = (
+        _tasks(args.tasks) if args.tasks else [name for name in _tasks([]) if (RESULTS_V2 / f"{name}.json").exists()]
+    )
+    render(task_names=names)
+    render_summary(task_names=names)
+    return 0
+
+
+def cmd_v2_all(args) -> int:
+    from .plots import render
+
+    logger = logging.getLogger(__name__)
+    logger.info("MTMK v2 training and holdout scoring")
+    cmd_v2_run(args)
+    stages = [cmd_v2_aggregate, cmd_v2_export]
+    if not args.tasks or {"ECG12", "ECG1"} <= set(args.tasks):
+        stages.append(cmd_v2_confirm)
+    stages.append(cmd_v2_report)
+    failures = []
+    for stage in stages:
+        logger.info("MTMK v2 stage %s", stage.__name__)
+        try:
+            stage(args)
+        except Exception as exc:
+            logger.exception("MTMK v2 stage failed: %s", stage.__name__)
+            failures.append(exc)
+    render([f"v2_{key}" for key in ("vs_v1_accuracy", "ablation_ladder", "aurc_gain", "teacher_edge_gap")])
+    if failures:
+        raise ExceptionGroup("MTMK v2 benchmark stages failed", failures)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="mtmk", description=__doc__)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -199,6 +266,12 @@ def main(argv: list[str] | None = None) -> int:
         ("ccd2-run", cmd_ccd2_run, "CCD v2: score dev folds and confirmation sets from the saved models"),
         ("ccd2-hash", cmd_ccd2_hash, "CCD v2: hash every score file before labels are joined"),
         ("ccd2-eval", cmd_ccd2_eval, "CCD v2: join labels, evaluate, primary tests, render tables"),
+        ("v2-run", cmd_v2_run, "train the v2 teacher and both edge students"),
+        ("v2-aggregate", cmd_v2_aggregate, "evaluate paired v2 and frozen v1 predictions"),
+        ("v2-export", cmd_v2_export, "export and verify distilled v2 TFLite models"),
+        ("v2-confirm", cmd_v2_confirm, "score the frozen ECG confirmation cohorts with v2 students"),
+        ("v2-report", cmd_v2_report, "render docs/RESULTS_V2_TABLES.md"),
+        ("v2-all", cmd_v2_all, "train, evaluate, confirm, export, and report v2"),
         ("plots", cmd_plots, "draw docs/figures/*.png from results/ (names as arguments, default all)"),
         ("pooling", cmd_pooling, "pooled vs base training on the datasets both tasks share"),
         ("ccd2-real-build", cmd_real_build, "CCD v2 real faults: build graded sets (grades kept apart)"),

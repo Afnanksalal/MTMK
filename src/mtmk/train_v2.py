@@ -18,6 +18,8 @@ from .models import n_params, per_sample_loss, split_reg
 from .models_v2 import NetV2
 from .train import epoch_order
 
+KD_TEMPERATURE = 2.0
+
 
 def _random_k_channels(M: np.ndarray, rng: np.random.RandomState) -> np.ndarray:
     """Keep k ~ Uniform(1, n_avail) channels per window, explicitly covering single-channel layouts."""
@@ -99,7 +101,7 @@ def distill_loss(
     y: torch.Tensor,
     n_out: int,
     alpha: float = 0.5,
-    temp_kd: float = 2.0,
+    temp_kd: float = KD_TEMPERATURE,
     label_smooth: float = 0.02,
 ) -> torch.Tensor:
     """Privileged full-to-masked distillation objective for classification and heteroscedastic regression."""
@@ -192,7 +194,7 @@ def fit_v2(
     used_ema = False
 
     def eval_loss(model: NetV2) -> float:
-        out_np, _ = predict_v2(model, Xv_np, Mv_np, batch=1024)
+        out_np, _ = predict_v2(model, Xv_np, Mv_np, batch=128 if task.input.startswith("ECG") else 512)
         # Evaluate raw cross-entropy / Gaussian NLL without label smoothing on validation
         return float(per_sample_loss(task.kind, torch.from_numpy(out_np), yv, task.n_out).mean())
 
@@ -212,7 +214,7 @@ def fit_v2(
             if teacher_map is not None and teacher_out_train is not None:
                 t_pos = [teacher_map[int(idx)] for idx in j]
                 tb = torch.from_numpy(teacher_out_train[t_pos])
-                loss = distill_loss(task.kind, out, tb, yb, task.n_out, alpha=0.5, temp_kd=2.0)
+                loss = distill_loss(task.kind, out, tb, yb, task.n_out, alpha=0.5)
             else:
                 loss = task_loss_v2(task.kind, out, yb, task.n_out, label_smooth=0.02).mean()
             opt.zero_grad()

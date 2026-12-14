@@ -148,10 +148,10 @@ def _ecg1_from_ptbxl(target_task: config.TaskConfig, max_aux: int = 8000):
     if len(idx) > max_aux // 2:
         idx = np.sort(rng.choice(idx, size=max_aux // 2, replace=False))
     steps = target_task.spec.steps
-    lead1 = d["X"][idx, :steps, 0:1].astype(np.float32)
-    lead2 = d["X"][idx, :steps, 1:2].astype(np.float32)
-    X_aux = np.concatenate([lead1, lead2], axis=0)
-    subj = np.concatenate([d["subject"][idx].astype(str), d["subject"][idx].astype(str)])
+    leads = d["X"][idx, :steps, :2].astype(np.float32, copy=False)
+    X_aux = np.concatenate([leads[..., :1], leads[..., 1:2]], axis=0)
+    selected = d["subject"][idx].astype(str)
+    subj = np.tile(selected, 2)
     ds = np.full(len(X_aux), "ptb-xl", dtype=object)
     return X_aux, subj, ds
 
@@ -181,7 +181,7 @@ def build_pretrain_corpus(
             dsets.append(res[2])
             aux_counts["ECG12_train_leads"] = int(len(res[0]))
 
-    X_all = np.concatenate(xs, axis=0)
+    X_all = np.concatenate(xs, axis=0) if len(xs) > 1 else xs[0]
     S_all = np.concatenate(subjs, axis=0)
     D_all = np.concatenate(dsets, axis=0)
     assert_corpus_clean(task_name, S_all, D_all, heldout_subjects)
@@ -300,25 +300,27 @@ def load_or_pretrain_fold(
     train_idx: np.ndarray,
     heldout_subjects: set[str],
     flat_win: int,
+    epochs: int | None = None,
 ) -> dict:
     """File-locked fold cache so multi-seed workers pretrain Teacher & Student once per fold."""
     out_dir = MODELS_V2 / task_name
     ensure(out_dir)
-    cache_path = out_dir / f"pretrain_f{fold}.pt"
-    lock_path = out_dir / f"pretrain_f{fold}.lock"
+    stem = f"pretrain_f{fold}" if epochs is None else f"pretrain_f{fold}_p{epochs}"
+    cache_path = out_dir / f"{stem}.pt"
+    lock_path = cache_path.with_suffix(".lock")
 
     with open(lock_path, "w") as lf:
         fcntl.flock(lf, fcntl.LOCK_EX)
         if cache_path.exists():
-            return torch.load(cache_path, map_location="cpu", weights_only=False)
+            return torch.load(cache_path, map_location="cpu", weights_only=True)
 
         X_pre, M_pre, corpus_meta = build_pretrain_corpus(task_name, td, train_idx, heldout_subjects)
         c = td.task.spec.n_channels
         dummy_med = np.zeros(c, dtype=np.float32)
         dummy_iqr = np.ones(c, dtype=np.float32)
         ecg = td.task.input.startswith("ECG")
-        ep_edge = 5 if ecg else 8
-        ep_teach = 4 if ecg else 6
+        ep_edge = epochs if epochs is not None else (5 if ecg else 8)
+        ep_teach = epochs if epochs is not None else (4 if ecg else 6)
         bs = 256 if (ecg or td.task.train.batch >= 256) else 128
         cap = 8_000 if ecg else 12_000
 

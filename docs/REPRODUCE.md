@@ -82,3 +82,23 @@ make test-all    # adds integration tests on the real data and the MIT-BIH detec
 - Every model is under 100k parameters and causal.
 - Signal functions against known inputs, the MIT-BIH detector level, and E4 crop alignment.
 - TFLite parity with PyTorch (`results/export.json`).
+
+## MTMK v2 dual-track benchmark
+
+After the v1 processed inputs and runs are on disk, install the export
+dependencies and run `make v2`. This runs the configured folds and seeds,
+compares identical held-out windows, converts the edge students to TFLite,
+evaluates ECG confirmation cohorts and generates tables and figures. The
+waveform jobs run individually to keep peak memory within the CPU host's
+budget. A rerun resumes from finished fold/seed results and teacher checkpoints.
+
+Use `mtmk v2-run`, `mtmk v2-aggregate`, and `mtmk v2-export` with task names
+to reproduce individual steps. The confirmation step requires the frozen
+ECG score files and the corresponding processed confirmation inputs.
+Keep E1multi model artifacts local under D34.
+
+The combined run reports all failed post-training stages after trying the
+independent stages. Resume checkpoints are scoped to one data and training
+recipe. Before changing either, move the affected task's `artifacts/runs_v2`
+and `artifacts/models_v2` directories, including its fold caches, out of those
+locations.

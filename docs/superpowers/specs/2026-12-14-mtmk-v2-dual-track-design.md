@@ -113,8 +113,8 @@ Per `(task, fold, seed)`:
    - Initialized from pretrained Student backbone.
    - Trained with Cosine LR + EMA under the **Full-Spectrum `1..C` Curriculum**: `full` (20%), `chan75/chan50/chan25` (30%), `rand_k` keeping `1..n_avail` channels uniformly including single-channel / `leadI` (25%), `block` (15%), and `stale_aug` synthetic freeze spans (10%).
 3. **Privileged-Distilled Edge Model (`V2-Distill`, `< 100k` params — the exported TFLite model):**
-   - Precomputes frozen `T-Unc` predictions on **uncorrupted full training windows `(X[train_idx], M[train_idx])`** once before the loop (zero per-batch teacher cost).
-   - Trains under the Full-Spectrum `1..C` Curriculum minimizing `0.5 * L_task(student(masked), y) + 0.5 * L_KD(student(masked), teacher(full))` (`T_kd = 2.0` temperature KL for classification; masked Gaussian KL + mean Huber for regression), plus Cosine LR + EMA.
+   - Precomputes the mean prediction across the fold’s frozen `T-Unc` members on **uncorrupted full training windows `(X[train_idx], M[train_idx])`** once before the loop (zero per-batch teacher cost).
+   - Trains under the Full-Spectrum `1..C` Curriculum minimizing `0.5 * L_task(student(masked), y) + 0.5 * L_KD(student(masked), teacher(full))` (`T_kd = 2.0` temperature KL against averaged teacher probabilities for classification; masked Gaussian KL against a moment-matched teacher ensemble plus mean Huber for regression), plus Cosine LR + EMA.
 4. **Validation-Gated Post-Hoc Temperature & Mild Prior Calibration:**
    - Fit temperature `T_cal` on `val_idx` under curriculum draws.
    - Optional mild prior logit adjustment `tau in {0.0, 0.15, 0.30}` (`logits_adj = logits / T_cal - tau * log(pi_train)`): selected on `val_idx` ONLY if it improves `acc + 0.15 * macro_f1` without decreasing validation `acc` by more than `0.002` or worsening validation `aurc` (defaulting to `tau = 0.0` so accuracy and AURC are never sacrificed).
@@ -136,7 +136,7 @@ Per `(task, fold, seed)`:
 
 ## 5. Evaluation, Confirmation, TFLite Export, and Deliverables
 
-- **Confirmation Evaluation (`v2-confirm`):** Streams in `2048`-window chunks (`workers = 1` on `ecg-arrhythmia` to stay `< 4.5 GB` RAM) across the two distinct confirmation benchmarks without modifying frozen `results/ccd2/` or `results/ccd2_real/`:
+- **Confirmation Evaluation (`v2-confirm`):** Scores the frozen 4096-window scenario draws in inference batches of at most 128 windows (`workers = 1` on `ecg-arrhythmia` to stay `< 4.5 GB` RAM) across the two distinct confirmation benchmarks without modifying frozen `results/ccd2/` or `results/ccd2_real/`:
   1. **Diagnostic Selective Risk under Shift & Faults (`Georgia`, `Chapman/Ningbo` on `ECG12`):** Evaluates `V2-Distill` and `V2-Ens` across `("full", "block", "stale", "leadI", "mix", "heldout_mix")` paired against frozen v1 `C` and `CCD2` (`AURC` and `acc`).
   2. **Human-Graded Real Sensor-Fault Ranking (`CinC 2011` on `ECG12`, `Noise Holter` on `ECG1`):** Evaluates fault-ranking `AUROC` of `-defer_score` (and `V2-P(noisy)` on `Noise Holter`) across `all` and `complete` subsets against frozen `C` and `CCD2`, explicitly labeled as a post-hoc v2 benchmark comparison.
 

@@ -100,3 +100,10 @@ Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT
 - [`docs/datasets/`](docs/datasets/): data cards for the datasets added on 2026-12-12.
 - [`datasets/AUDIT.md`](datasets/AUDIT.md): what each dataset really contains.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): workflow and how to add a dataset.
+
+
+## MTMK v2 dual track
+
+The v2 benchmark compares high-capacity teachers with distilled edge models
+under the same subject splits and missingness draws as v1. See the
+[methods](docs/METHODS.md) and [reproduction commands](docs/REPRODUCE.md).
