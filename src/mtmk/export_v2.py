@@ -204,10 +204,14 @@ def export(task_name, fold=0, seed=0):
     X, M = np.concatenate(values), np.concatenate(mask).astype(np.float32)
     ref = reference_v2(task, net, meta, X, M)
     maximum = dict.fromkeys(ref, 0.0)
+    tolerances = {
+        name: {"atol": 2e-6 if task.kind == "cls" else 2e-5, "rtol": 1e-6 if name in ("mean", "std") else 0.0}
+        for name in ref
+    }
     for i in range(len(X)):
         got = run(values=X[i : i + 1], mask=M[i : i + 1])
         for name in maximum:
-            np.testing.assert_allclose(got[name][0], ref[name][i], atol=2e-6 if task.kind == "cls" else 2e-5, rtol=0)
+            np.testing.assert_allclose(got[name][0], ref[name][i], **tolerances[name], err_msg=f"{name}, window {i}")
             maximum[name] = max(maximum[name], float(np.max(np.abs(got[name][0] - ref[name][i]))))
     elapsed = []
     for i in range(250):
@@ -246,6 +250,7 @@ def export(task_name, fold=0, seed=0):
         "checked_windows": len(idx),
         "edge_case_checks": len(X) - len(idx),
         "parity_max_abs": maximum,
+        "parity_tolerances": tolerances,
         "latency_ms_p50": latency,
         "latency_ms_p95": float(np.percentile(elapsed, 95)),
         "threads": 1,

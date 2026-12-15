@@ -102,3 +102,9 @@ independent stages. Resume checkpoints are scoped to one data and training
 recipe. Before changing either, move the affected task's `artifacts/runs_v2`
 and `artifacts/models_v2` directories, including its fold caches, out of those
 locations.
+
+For v2 TFLite parity, classification outputs use a 2e-6 absolute tolerance.
+Regression outputs use a 2e-5 absolute tolerance. The physical-unit mean and
+standard deviation also allow a 1e-6 relative tolerance for float32 differences
+that grow with output magnitude. Export reports record the tolerances and
+observed maximum differences.
