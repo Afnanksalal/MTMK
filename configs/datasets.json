@@ -154,7 +154,7 @@
   },
   "bidsleep": {
     "path": "data/bidsleep",
-    "licence": "PhysioNet open-access licence, see data/bidsleep/LICENSE.txt (text not read by the adapter agent; physionet.org was unreachable. VERIFY before release)",
+    "licence": "ODC-By 1.0 (LICENSE.txt)",
     "checksum": "bundled SHA256SUMS.txt",
     "role": "external",
     "expect": {
@@ -165,7 +165,7 @@
   },
   "cinc2011": {
     "path": "data/cinc2011",
-    "licence": "PhysioNet open access; exact licence text not read (physionet.org unreachable during development), confirm against https://physionet.org/content/challenge-2011/1.0.0/ and cite Silva, Moody, Celi, Computing in Cardiology 2011;38:273-276",
+    "licence": "ODC-By 1.0 (project page, read 2026-12-13); cite Silva, Moody, Celi, Computing in Cardiology 2011;38:273-276",
     "checksum": "none published; local SHA-256 of set-a.tar.gz and set-b.tar.gz in data/cinc2011/SHA256LOCAL.txt",
     "role": "confirmation",
     "expect": {

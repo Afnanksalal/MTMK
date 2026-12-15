@@ -7,7 +7,7 @@ Merged from `datasets_sleep.md`, `datasets_faults.md`, `datasets_freeliving.md` 
 | Dataset | Planned role | Status | Where it went |
 |---|---|---|---|
 | Wearanize+ OA (Radboud) | E1 wearable sleep: E4 + home PSG | done, 92 usable nights of 100 | E1multi train; card `docs/datasets/wearanize.md` |
-| BIDSleep (PhysioNet) | E1: Apple Watch, 47 people, 253 nights (Dreem labels) | **pending**: download in progress | E1multi external; card `docs/datasets/bidsleep.md` |
+| BIDSleep (PhysioNet) | E1: Apple Watch, 47 people, 253 nights (Dreem labels) | done, 253 nights | E1multi external; card `docs/datasets/bidsleep.md` |
 | PSGWatch (Warsaw) | E1: wrist accelerometry + PSG | done, 33 usable nights | E1multi external (accelerometer only); card `docs/datasets/psgwatch.md` |
 | Noise Holter DB (PhysioNet) | Real faults with expert quality grades | done | CCD v2 real-fault study (ECG1); card `docs/datasets/noise-holter.md` |
 | CinC 2011 set A | Real 12-lead quality labels | done | CCD v2 real-fault study (ECG12); card `docs/datasets/cinc2011.md` |
@@ -17,7 +17,7 @@ Merged from `datasets_sleep.md`, `datasets_faults.md`, `datasets_freeliving.md` 
 
 ## Gated (needed a signature)
 
-- DREAMT (PhysioNet, restricted data licence 1.5.0): signed and downloading (`data_64Hz` only). **Pending**. Adapter and tests are done; E1multi is trained when the files land. Licence rules: D28.
+- DREAMT (PhysioNet, restricted data licence 1.5.0): signed and downloaded (`data_64Hz` only, 100 participants). E1multi train. Licence rules: D28.
 - NSRR (MESA, MrOS, CFS, STAGES): not requested.
 - DeepBeat (Synapse, non-commercial DUA): not requested.
 

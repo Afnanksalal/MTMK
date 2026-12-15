@@ -21,7 +21,13 @@ N_EPOCHS = 600  # 5 h, above the 4 h minimum
 def _write_night(d, codes, start=START, hr_gap=None, acc_gap=None, g=1.0):
     d.mkdir(parents=True)
     savemat(
-        d / "labels.mat", {"dreem_label": np.asarray(codes, dtype=np.uint8)[None, :], "recStart": np.array([start])}
+        d / "labels.mat",
+        {
+            "expert_label": np.asarray(codes, dtype=np.uint8)[None, :],
+            # the raw automated scoring differs everywhere; the adapter must not read it
+            "dreem_label": np.full((1, len(codes)), 5, dtype=np.uint8),
+            "recStart": np.array([start]),
+        },
     )
     dur = len(codes) * 30.0
     t_hr = START_UNIX + np.arange(0, dur, 5.0)

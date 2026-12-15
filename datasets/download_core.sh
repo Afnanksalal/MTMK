@@ -134,10 +134,16 @@ install_zip() {
 # renames it into data/.
 install_physionet() {
   local name="$1" url="$2" has_sums="$3"
-  local zip="$PART/$name.zip" tmp="$PART/$name.tmp"
   log "start $name (PhysioNet zip)"
+  if ! fetch "$url" "$PART/$name.zip"; then fail "$name" "download"; return 1; fi
+  install_physionet_archive "$name" "$has_sums"
+}
+
+# Verify and unpack an already downloaded $PART/<name>.zip (see install_physionet).
+install_physionet_archive() {
+  local name="$1" has_sums="$2"
+  local zip="$PART/$name.zip" tmp="$PART/$name.tmp"
   rm -rf "$tmp"
-  if ! fetch "$url" "$zip"; then fail "$name" "download"; return 1; fi
   if ! unzip -tq "$zip" >>"$LOG" 2>&1; then fail "$name" "zip integrity"; rm -f "$zip"; return 1; fi
   mkdir -p "$tmp"
   if ! unzip -q "$zip" -d "$tmp" >>"$LOG" 2>&1; then
@@ -356,8 +362,18 @@ download_wearanize() {
 }
 
 download_noise_holter() { install_physionet noise-holter "https://physionet.org/content/noise-holter-database/get-zip/1.0.0/" yes; }
-# BIDSleep is served file by file: the get-zip endpoint streams at ~20 KB/s.
-download_bidsleep()     { install_physionet_files bidsleep "https://physionet.org/files/bidsleep-dataset/1.0.1" "" 6; }
+# BIDSleep: the project zip (6.4 GB) is about a quarter of the unpacked CSVs (~24 GB), and
+# PhysioNet caps bytes per host, so the zip is fetched as parallel resumable byte ranges
+# (datasets/fetch_ranges.sh) and then verified file by file against its SHA256SUMS.txt.
+download_bidsleep() {
+  log "start bidsleep (PhysioNet zip, byte ranges)"
+  rm -rf "$PART/bidsleep.tmp"   # leftovers of the earlier file-by-file attempt
+  if ! "$ROOT/datasets/fetch_ranges.sh" "https://physionet.org/content/bidsleep-dataset/get-zip/1.0.1/" \
+        "$PART/bidsleep.zip" 8 >>"$LOG" 2>&1; then
+    fail bidsleep "download"; return 1
+  fi
+  install_physionet_archive bidsleep yes
+}
 # CinC 2011: the project zip omits the signal tarballs, so set-a (labelled,
 # acceptable/unacceptable) and set-b (unlabelled) are fetched and unpacked
 # separately.  PhysioNet publishes no checksums for this project; local SHA-256

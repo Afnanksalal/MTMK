@@ -1,6 +1,6 @@
 # Thread context (handoff brief)
 
-Updated 2026-12-13. Use this to start a fresh thread in the MTMK project without re-reading the old chat.
+Updated 2026-12-14. Use this to start a fresh thread in the MTMK project without re-reading the old chat.
 
 ## What MTMK is
 
@@ -9,7 +9,7 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 ## Where things are
 
 - Project root: `/home/mr_goblin007a_gmail_com/research/mtmk`; environment `.venv`; command `.venv/bin/mtmk` (run `mtmk --help` for the steps).
-- Design and methods: `docs/DESIGN.md`, `docs/METHODS.md`. Decisions D1 to D33: `docs/DECISIONS.md`.
+- Design and methods: `docs/DESIGN.md`, `docs/METHODS.md`. Decisions D1 to D35: `docs/DECISIONS.md`.
 - Results: `docs/RESULTS.md` (v1 and added tasks), `docs/RESULTS_CCD2.md` (v2, simulated faults), `docs/RESULTS_CCD2_REAL.md` (v2, real faults); tables in the `*_TABLES.md` files; numbers in `results/*.json`.
 - Pre-registrations: `docs/PREREGISTRATION_CCD2.md` (tag `ccd2-prereg`), `docs/PREREGISTRATION_CCD2_REAL.md` (tag `ccd2-real-prereg`).
 - Datasets: `datasets/MANIFEST.md` (inventory), `datasets/AUDIT.md` (what the files contain), `docs/datasets/*.md` (one card per added dataset), `configs/datasets.json` (expected file counts, checked by `mtmk check-data`).
@@ -21,13 +21,15 @@ A solo, public-data ML study of how lightweight wearable models should behave wh
 - **v1 (nine tasks).** Pipeline complete: 123 jobs trained and evaluated, bootstrap CIs, signal pipeline validated, TFLite exports checked. Primary hypothesis (CCD beats C at selection under missingness) not supported: 1 of 47 Holm-corrected tests in favour, 6 against. Mask-aware models break on single-lead ECG and stale values; zero-fill degrades gracefully. The v1 family is frozen at the original nine tasks (`primary_family_tasks`, D25). Earlier first-pass results are withdrawn (D21).
 - **CCD v2, simulated faults (tag `ccd2-prereg`).** 3 of 4 pre-registered tests pass on untouched Georgia and Chapman/Ningbo ECG (stale at both sites, lead I at Chapman). Georgia lead I fails because routing to the zero-fill model hurts there.
 - **CCD v2, real faults (tag `ccd2-real-prereg`).** 1 of 3 tests pass. CinC 2011 set A: CCD v2 AUROC 0.72 against 0.49 for C (dead and out-of-range leads), but a plain count of missing values reaches 0.86. Noise Holter: CCD v2 adds nothing over C (additive noise); C's own `noisy` class probability ranks noise best (0.85 for N2 vs Clean). Evidence supports CCD v2 as a guard against structural input faults, not as a general fault detector.
-- **Added tasks (2026-12-12).** Eight adapters were added: DREAMT, Wearanize+, PSGWatch, BIDSleep, Stress-Predict, LifeSnaps, Noise Holter, CinC 2011 (D26). New tasks: E2multi, E4fit (trained) and E1multi (not trained yet).
+- **Added tasks (2026-12-12).** Eight adapters were added: DREAMT, Wearanize+, PSGWatch, BIDSleep, Stress-Predict, LifeSnaps, Noise Holter, CinC 2011 (D26). New tasks: E1multi, E2multi and E4fit, all trained and evaluated.
   - E2multi (WESAD, wearable-stress, Stress-Predict; 1,693 windows, 85 subjects): Stress-Predict is hard (C accuracy 61 percent on its own windows, baseline 51); pooled C accuracy 75 percent against 88 percent for E2. On identical windows pooling did not help the original datasets (WESAD -0.008 accuracy [-0.071, 0.048]) and hurt under block loss (WESAD -0.098 [-0.172, -0.025]). CCD v1 again did not beat C. Median-fill B ranked at least as well as mask-aware C.
   - E4fit (LifeSnaps Fitbit data; 3,513 windows, 67 participants, real gaps): mask-aware C beats zero-fill A and median-fill B in every scenario (full-coverage AURC 0.211 against 0.241 and 0.227); the 3-seed ensemble is the best selector (0.201); CCD v1 is not different from C.
-  - Source: `docs/RESULTS.md` section 8, `results/E2multi.json`, `results/E4fit.json`, `results/pooling.json`.
-- **Downloads pending.** DREAMT (`data_64Hz` only) and BIDSleep are still downloading through `datasets/physionet_queue.sh` (PhysioNet caps throughput at about 330 KB/s per host, D32). `mtmk check-data` fails for these two until they finish; that is expected. E1multi has no result and no number should be quoted for it. DREAMT values must not enter the repository (D28).
+  - E1multi (SleepAccel, HMC, DREAMT, Wearanize+; 25,474 windows, 370 people; external PSGWatch and BIDSleep, 17,405 windows, 80 people): C accuracy 62.1 percent (balanced 0.46). Pooling helped SleepAccel (+0.044 accuracy [0.019, 0.072], AURC -0.085) and left HMC unchanged. External: PSGWatch 62.9 percent, BIDSleep 56.0 percent. The 3-seed ensemble is the best selector everywhere; CCD v1 never beats C.
+  - Source: `docs/RESULTS.md` section 8, `results/E1multi.json`, `results/E2multi.json`, `results/E4fit.json`, `results/pooling.json`.
+- **MTMK v2 dual track (D35).** The code trains fold-specific high-capacity teachers and masked edge students, with a raw edge ablation and sequence decoding on natural trajectories. The CPU benchmark and local export status are tracked separately in `results/v2/` and `artifacts/export_v2/`; see `docs/REPRODUCE.md`.
+- **Downloads complete.** DREAMT (`data_64Hz`, 103/103 files) and BIDSleep (761/761 files) passed PhysioNet's checksums. Long PhysioNet downloads run as user services (`systemd-run --user`, see REPRODUCE), with one writer per file (`fetch_one.sh`) or parallel byte ranges for project zips (`fetch_ranges.sh`). DREAMT values must not enter the repository (D28).
 - **Dropped.** Nurse stress (Dryad) by the owner's decision (D33). DREAMT `data_100Hz`, Wearanize+ raw Parquet nights and PSGWatch raw PSG were never kept (D27).
-- **Known gap in the data status.** `data/STATUS.txt` has no line for lifesnaps, psgwatch and wearanize, so the "line per dataset" check in `mtmk check-data` fails for them as well. The files themselves pass their counts.
+- **Data check.** `mtmk check-data` passes for every dataset (all entries, STATUS lines, no partial or failed downloads).
 
 ## The four tensor contracts
 

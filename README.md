@@ -8,16 +8,17 @@ No product framing, no diagnostic claims. Labels such as lab stress, activity cl
 
 ## Results at a glance
 
-Nine tasks, 10 public datasets for modelling, 2 for signal validation and 3 untouched confirmation sets, 5-fold subject cross-validation, subject-level bootstrap CIs.
+Twelve tasks, 16 public datasets for modelling, 2 for signal validation and 5 untouched confirmation sets (3 with simulated faults, 2 with graded real faults), 5-fold subject cross-validation, subject-level bootstrap CIs.
 
 - **CCD v1, coverage-conditioned deferral, does not beat the mask-aware model's own confidence.** Over 47 pre-specified tests (Holm-corrected) it was better in 1, worse in 6 and not different in 40. Validation sets with few errors let the deferral model fit noise.
 - **CCD v2, a shift-aware deferral score, passes 3 of 4 pre-registered tests on two untouched 12-lead ECG sites** (55,442 recordings): selective risk (AURC) under stale values falls by 0.074 (Chapman/Ningbo) and 0.014 (Georgia), and under lead-I-only input by 0.058 (Chapman/Ningbo); at Georgia under lead I it is worse by 0.010, so the full hypothesis is not supported. Its fault detector also found dead leads in 3.4 percent of the "clean" Chinese recordings, which the mask-aware model got wrong 54 percent of the time. Frozen before any confirmation data were touched: [`docs/PREREGISTRATION_CCD2.md`](docs/PREREGISTRATION_CCD2.md), results in [`docs/RESULTS_CCD2.md`](docs/RESULTS_CCD2.md).
 - **On real sensor faults, CCD v2 passes 1 of 3 pre-registered tests.** On phone-recorded 12-lead ECG with graders' acceptability labels (CinC 2011), it ranks unacceptable recordings first (AUROC 0.72 against 0.49 for the model's confidence), but a plain count of missing values does better (0.86). On Holter recordings with expert noise grades it adds nothing. It guards against dead and flat leads, not additive noise: [`docs/RESULTS_CCD2_REAL.md`](docs/RESULTS_CCD2_REAL.md).
+- **More training data helped the smallest wrist sleep set.** Pooling DREAMT and Wearanize+ into sleep staging (E1multi, 370 people) raised SleepAccel accuracy by 4.4 points [1.9, 7.2] on identical windows and left HMC unchanged. On unseen cohorts (PSGWatch, BIDSleep) accuracy is 63 and 56 percent. Stress-Predict pooled into E2 did not help WESAD or wearable-stress.
 - **Mask-aware training beats zero-fill** under channel and block loss on sleep, stress and activity tasks.
 - **Mask-aware models break on inputs they never saw:** a single ECG lead or stale values reported as fresh drop accuracy from 83 to 64 percent (PTB-XL, lead I) and from 75 to 47 percent (CinC, stale), while zero-fill degrades gracefully.
 - **Deep ensembles were the best selectors** where trained; MC dropout tracks C at no training cost.
 - Signal pipeline: MIT-BIH R-peaks Se 99.47 percent / PPV 99.53 percent; BIDMC HR from PPG within 0.47 bpm of ECG.
-- Deployable TFLite models of 109 to 275 KB, PyTorch parity within 1.5e-6, median latency under 1 ms on one CPU thread.
+- Deployable TFLite models for all 12 tasks, 109 to 275 KB, PyTorch parity within 1.5e-5 (1.5e-6 for the classifiers), median latency under 1 ms on one CPU thread.
 
 ![CCD v2 primary tests on simulated faults](docs/figures/ccd2_primary.png)
 
@@ -99,3 +100,10 @@ Code: MIT (`LICENSE`). Data: each dataset keeps its own licence (`datasets/AUDIT
 - [`docs/datasets/`](docs/datasets/): data cards for the datasets added on 2026-12-12.
 - [`datasets/AUDIT.md`](datasets/AUDIT.md): what each dataset really contains.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): workflow and how to add a dataset.
+
+
+## MTMK v2 dual track
+
+The v2 benchmark compares high-capacity teachers with distilled edge models
+under the same subject splits and missingness draws as v1. See the
+[methods](docs/METHODS.md) and [reproduction commands](docs/REPRODUCE.md).

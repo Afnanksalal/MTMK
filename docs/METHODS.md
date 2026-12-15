@@ -31,8 +31,8 @@ Added datasets (data cards in `docs/datasets/`):
 | PSGWatch (Biegański et al.) | E1multi external | 33 nights | CC BY 4.0 |
 | Noise Holter Database 1.0.0 | CCD v2 real faults, ECG1 | 197 patients | ODC-By 1.0 |
 | CinC Challenge 2011, set A (Silva et al. 2011) | CCD v2 real faults, ECG12 | 998 recordings | PhysioNet open access |
-| DREAMT 2.2.0 (Wang et al.) | E1multi train | pending (100 nights, download in progress) | PhysioNet Restricted Health Data 1.5.0 |
-| BIDSleep 1.0.1 (Song et al. 2025) | E1multi external | pending (47 people, 253 nights, download in progress) | PhysioNet open access |
+| DREAMT 2.2.0 (Wang et al.) | E1multi train | 100 participants, one night each, 7,562 windows | PhysioNet Restricted Health Data 1.5.0 |
+| BIDSleep 1.0.1 (Song et al. 2025) | E1multi external | 47 people, 253 nights, 15,095 windows | ODC-By 1.0 |
 
 ## 2. Signal processing [`signal/`]
 
@@ -70,7 +70,7 @@ Adapters for the datasets added on 2026-12-12 (each is registered in `adapters/_
 - **DREAMT** (`dreamt.py`). Reads only the 64 Hz files. The IBI column is forward-filled on the 64 Hz grid, so beats are recovered from the held runs (a run that holds at most three equal intervals is split into beats; a longer run is an E4 dropout and keeps its first beat only). rhr, rmssd and sdnn come from these beats, activity and movement_var from ACC (counts / 64), skin_temp from TEMP. resp_proxy and tod_sin are NaN: there is no validated respiration estimate and no clock. Labels are the 30 s PSG stages, 5-min bins by the 6-of-10 rule; nights under 4 h of scored epochs are dropped. The files are not yet on disk, so no coverage figure exists.
 - **Wearanize+** (`wearanize.py`, `wearanize_scores.py`). Reads the E4 arrays that `datasets/wearanize_extract.py` keeps from each Parquet night. rhr comes from BVP peaks (MAE 1.1 bpm against PSG ECG on 3 nights, against 2.4 for the E4 HR series). rmssd and sdnn stay NaN because BVP-derived RMSSD correlated with ECG at r = 0.46. Labels are ManualScores1. Bins are placed by sample index, never by the E4 start time in the JSON, which is hours off. 92 of the 100 nights have an E4.
 - **PSGWatch** (`psgwatch.py`, `_geneactiv.py`). GENEActiv accelerometer only: activity, movement_var and tod_sin are observed, the five other E1 slots are NaN. One wrist per night (the non-dominant one) and one device per wrist. Labels are the 20 s PSG page tags; the 5-min bin rule is applied to 20 s pages. Used as an external test of models trained with heart-rate slots.
-- **BIDSleep** (`bidsleep.py`). Apple Watch heart rate (bpm, binned) and acceleration, with the Dreem headband hypnogram as label. This is an EEG-based reference, not PSG. rhr, activity, movement_var and tod_sin are observed; rmssd, sdnn, skin_temp and resp_proxy are NaN. Subject is the person, record the night. External only; the data are not yet downloaded.
+- **BIDSleep** (`bidsleep.py`). Apple Watch heart rate (bpm, binned) and acceleration, with the Dreem headband hypnogram after expert correction (`expert_label`) as label. This is an EEG-based reference, not PSG. rhr, activity, movement_var and tod_sin are observed; rmssd, sdnn, skin_temp and resp_proxy are NaN. Subject is the person, record the night. External only.
 - **Stress-Predict** (`stress_predict.py`). Empatica E4 IBI, TEMP and ACC through the same `e4common` rules as WESAD. Class 1 is the Stroop, interview and hyperventilation tasks, class 0 baseline and relax; windows start 15 minutes into the recording. Protocol times come from `Time_logs.xlsx` and the tags.
 - **LifeSnaps** (`lifesnaps.py`). Hourly Fitbit steps (`steps_per_min`), wrist temperature (`degC_rel`, baseline-relative), sleep-log hours (`fitbit_hours`) and 5-min HRV from the Mongo dump (reduced to a cache in `artifacts/cache/lifesnaps`). Hours with no value stay NaN; sleep is defined on worn hours only. rhr is always NaN (daily values only). Windows are 7 days from a local midnight with the next 24 h as target, stride 24 h.
 - **Noise Holter** (`noise_holter.py`). Each lead of each segment is one ECG1 record, resampled 200 to 100 Hz and cut into non-overlapping 9 s windows (no padding). The label vector carries the expert grade (Clean, N1, N2), noise type, lead and event flags. It is a confirmation set; its grade is not an ECG1 rhythm class.
@@ -131,3 +131,35 @@ Specification: `docs/PREREGISTRATION_CCD2_REAL.md`, frozen at tag `ccd2-real-pre
 **Blind order.** Each step is its own command, and files on disk enforce the order: `mtmk ccd2-real-build` writes inputs and grades to separate files; `mtmk ccd2-real-run` scores the inputs with every saved model and never reads grades; `mtmk ccd2-real-hash` writes the SHA-256 of every score file to `results/ccd2_real/score_hashes.json`, which is committed before the next step; `mtmk ccd2-real-eval` joins the grades.
 
 **Hash check.** `evaluate` calls `verify_hashes` first. It stops with an error if `score_hashes.json` is missing or if any score file differs from its recorded hash, so a score file cannot change after the grades are known. Result: 1 of 3 tests pass (`docs/RESULTS_CCD2_REAL.md`).
+
+## MTMK v2 teacher and edge student
+
+The v2 benchmark uses the frozen v1 task data, subject folds, evaluation units and
+missingness draws. Waveform conditioning marks long exact repeats as missing and
+subtracts a mask-aware moving baseline. Wearable conditioning provides scaled
+levels, within-window deviations and first differences with an observed-pair mask.
+Training-fold data determine the scaler and ECG flatline threshold.
+
+Masked reconstruction and a representation consistency objective initialize the
+encoder. Auxiliary pools use compatible channel units and exclude validation,
+test and external subjects. DREAMT contributes only to E1multi. The training
+runner fits the high-capacity teachers on each fold's training subjects before
+training the edge models. Classification distillation averages teacher class
+probabilities at temperature 2. Regression distillation combines the teachers'
+predictive means and variances. Students see corrupted masks and learn from
+teacher targets computed with the original training masks. The edge baseline
+uses the same architecture and supervised recipe without teacher targets.
+Single-seed tasks have one teacher, following the frozen seed schedule.
+
+The inner validation fold selects temperature, prior adjustment, deferral
+coverage weight and sequence settings. For natural trajectories, the causal
+filter uses current and past predictions and the offline smoother also uses
+future predictions from the same record. Both are reported separately from the
+single-window student. TFLite contains the conditioner, student, calibration
+and deferral score. Sequence parameters are included in the export contract.
+
+All distilled seeds within a fold share the same teacher ensemble targets.
+Their seed spread therefore measures student fitting variability conditional
+on that teacher ensemble. Test-set ensemble confidence uses the pooled
+predictive distribution. Individual student confidence also uses its
+validation-fitted coverage penalty.

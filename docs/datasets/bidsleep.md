@@ -4,12 +4,7 @@ Adapter: `src/mtmk/adapters/bidsleep.py`. Dataset name `bidsleep`, root `data/bi
 
 ## Status of this card
 
-**The download is pending.** PhysioNet caps throughput per host (D32), so all 253 nights are still being fetched through `datasets/physionet_queue.sh`. `data/bidsleep` does not exist yet and `mtmk check-data` fails for it until the checksums pass. E1multi's external test on BIDSleep has not been run and no number exists.
-
-When this card was written physionet.org was unreachable from the build host, so the README and licence page were not read. Items marked **UNVERIFIED** come from the authors' public code or the paper abstract.
-Full-set coverage numbers are **not measured yet**; a script to produce them is at the end.
-Measured so far: 1 complete night (Bidslab00/7: HR, labels, and the first ~25% of motion) plus the
-labels of Bidslab00/3 and Bidslab00/6.
+Downloaded and verified (761/761 files against the project's SHA256SUMS.txt, 28 GB unpacked). The project zip (6.4 GB) was fetched as parallel byte ranges (`datasets/fetch_ranges.sh`) because PhysioNet caps bytes per host (D32). The README and LICENSE.txt were read on 2026-12-13; the label track, codes and licence below follow them. Coverage numbers below are measured on all 253 nights.
 
 ## Source
 
@@ -17,7 +12,7 @@ labels of Bidslab00/3 and Bidslab00/6.
 - Paper: Song T-A, Zhang Y, Zhou Z, Hou L, Malekzadeh M, Behzad A, Dutta J. AI-driven sleep staging
   using instantaneous heart rate and accelerometry: insights from an Apple Watch study. IEEE Trans.
   Biomed. Eng., 2025. https://doi.org/10.1109/TBME.2025.3612158 (the authors ask that the dataset and code be cited via this paper).
-- Licence: PhysioNet open access, `LICENSE.txt` ships with the data (**UNVERIFIED**: text not read).
+- Licence: Open Data Commons Attribution License (ODC-By 1.0), per `LICENSE.txt`.
 - Participants: 47 healthy adults, 3-7 nights each (253 nights in the file list), Apple Watch Series 6
   worn on the wrist and a Dreem 2 headband.
 
@@ -50,17 +45,17 @@ readings over 5.5 h, range 50-102 bpm. The ~0.2 Hz rate gives about 60 readings 
 
 ## Labels
 
-- Source: `dreem_label`, the Dreem 2 headband's EEG-based scoring (**not polysomnography**). The
-  authors report 71% four-class accuracy for their own model against it, which indicates a weaker
-  reference than PSG. `expert_label` is also in the file; epoch agreement with `dreem_label` was
-  0.87, 0.81 and 0.87 on the three nights read. Its provenance is not documented anywhere I could
-  read, so it is not used.
+- Source: `expert_label`. The dataset README (read 2026-12-13) describes it as the Dreem 2
+  headband's automated scoring "manually reviewed and corrected by a sleep expert"; `dreem_label`
+  is the uncorrected automated scoring. The expert-corrected track is used. It is still EEG-headband
+  scoring, **not polysomnography**, so it is a weaker reference than the PSG labels of the E1multi
+  training sets. On the three nights read during development, the two tracks agreed on 0.87, 0.81
+  and 0.87 of epochs.
+- Codes (README "Sleep Stage Encoding"): 0 wake, 1 N1, 2 N2, 3 N3, 4 REM, 5 unknown.
 - Epoch: 30 s, epoch i covers `recStart + 30*i` to `+30*(i+1)`. Evidence on Bidslab00/7: 665 epochs
   = 5.54 h; HR starts 249 s before epoch 0 and ends 52 s before the end of the last epoch, so the
   recording spans the label range.
-- Codes (**UNVERIFIED**, from the authors' SLAMSS-IFS notebooks, and consistent with hypnogram
-  structure: code 3 early in the night, 4 in late-night blocks): 0 wake, 1 N1, 2 N2, 3 N3, 4 REM,
-  5 unscored. Mapped to 0 wake, 1 light (1, 2), 2 deep (3), 3 REM (4); 5 -> -1.
+- Mapping: 0 wake, 1 light (1, 2), 2 deep (3), 3 REM (4); 5 (unknown) -> -1.
   Code 5 appeared once in the three nights read (the last epoch of Bidslab00/6).
 - 5-min bin label: class holding >= 6 of its 10 epochs, else -1 (shared `sleepcommon.bin_labels`).
 - `recStart` is a naive wall-clock string; it is read as America/New_York. Check: `recStart` for
@@ -82,9 +77,14 @@ Number excluded over the full set: **not measured yet**.
 
 Wear gaps are left as NaN, never filled. A bin is NaN for a channel when it holds fewer samples than
 the count rule above. Windows with no finite value in the context are dropped by `fixed_context`.
-Full-set values still to be measured with the script below: coverage per slot over scored bins,
-number of bins where both HR and motion are missing, nights below 4 h, windows per class.
-On Bidslab00/7, HR coverage of scored bins was 100% (62 of 62 labeled bins; no gap longer than 25 s).
+Measured on all 253 nights (47 people, 3 to 7 nights each):
+
+- Every night has at least 4 h of scored sleep (median 7.1 h); none is excluded.
+- 15,095 E1 windows. Labelled 5-min bins by class: wake 2,052, light 9,233, deep 3,905, REM 5,469.
+- Share of labelled bins with a value: rhr 0.977, activity 0.948, movement_var 0.948. tod_sin is
+  observed everywhere; rmssd, sdnn, skin_temp and resp_proxy are never observed.
+- Real wear gaps: 573 of 21,945 bins (2.6 percent) have neither heart rate nor motion. 27 nights
+  have heart rate in fewer than 90 percent of their labelled bins; none in fewer than half.
 
 ## Decisions
 
@@ -100,14 +100,12 @@ On Bidslab00/7, HR coverage of scored bins was 100% (62 of 62 labeled bins; no g
   multi-night shift test. Training on it is possible but would mix a weaker label source into the
   PSG-labelled training pool.
 
-## Full-set coverage script
+## Reproducing the coverage numbers
 
 ```python
 from mtmk import config
 from mtmk.adapters import bidsleep as b
 
-t = config.load("E1")
-for s in b.subjects():
-    for n in b.nights(s):
-        print(s, n, b.night_report(t, s, n))
+t = config.load("E1multi")
+reports = [b.night_report(t, s, n) for s in b.subjects() for n in b.nights(s)]
 ```

@@ -3,7 +3,7 @@ MTMK ?= .venv/bin/mtmk
 WORKERS ?= 4
 THREADS ?= 1
 
-.PHONY: install lint test test-all data data-extra check build run aggregate reliability export report all ccd2 multi ccd2-real plots clean-runs
+.PHONY: install lint test test-all data data-extra check build run aggregate reliability export report all ccd2 multi ccd2-real plots v2 clean-runs
 
 install:
 	uv venv .venv && uv pip install --python $(PY) torch --index-url https://download.pytorch.org/whl/cpu
@@ -77,6 +77,9 @@ ccd2-real:
 	$(MTMK) ccd2-real-run --workers $(WORKERS) --threads $(THREADS)
 	$(MTMK) ccd2-real-hash
 	$(MTMK) ccd2-real-eval
+
+v2:
+	$(MTMK) v2-all --workers $(WORKERS) --threads $(THREADS)
 
 clean-runs:
 	rm -rf artifacts/runs artifacts/models

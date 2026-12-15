@@ -107,5 +107,42 @@
   "latency_ms_p50": 0.26469149452168494,
   "latency_ms_p95": 0.3170019277604297,
   "threads": 1
+ },
+ "E1multi": {
+  "task": "E1multi",
+  "bytes": 120344,
+  "parity_max_abs": {
+   "probabilities": 1.1920928955078125e-07,
+   "defer_score": 1.8523122824465332e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.04280247958377004,
+  "latency_ms_p95": 0.06388403417076916,
+  "threads": 1
+ },
+ "E2multi": {
+  "task": "E2multi",
+  "bytes": 119036,
+  "parity_max_abs": {
+   "probabilities": 5.960464477539063e-08,
+   "defer_score": 2.1796165106113818e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.019804516341537237,
+  "latency_ms_p95": 0.027338953805156052,
+  "threads": 1
+ },
+ "E4fit": {
+  "task": "E4fit",
+  "bytes": 137472,
+  "parity_max_abs": {
+   "mean": 1.52587890625e-05,
+   "std": 3.814697265625e-06,
+   "defer_score": 2.0113400767129974e-07
+  },
+  "checked_windows": 64,
+  "latency_ms_p50": 0.06721451063640416,
+  "latency_ms_p95": 0.09387509198859337,
+  "threads": 1
  }
 }

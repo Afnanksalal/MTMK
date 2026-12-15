@@ -23,6 +23,11 @@ class TaskData:
     role: np.ndarray
     fold: np.ndarray
     quanta: np.ndarray  # per channel quantisation step in raw units (NaN = none)
+    start: np.ndarray | None = None
+
+    def __post_init__(self) -> None:
+        if self.start is None:
+            object.__setattr__(self, "start", np.arange(len(self.y), dtype=np.float64))
 
     @property
     def n(self) -> int:
@@ -49,7 +54,10 @@ def load(task_name: str) -> TaskData:
     if X.shape[1:] != (spec.steps, spec.n_channels):
         raise ValueError(f"{task_name}: X shape {X.shape} does not match contract {spec.steps}x{spec.n_channels}")
     q = np.array([np.nan if (v := schema.quantum(spec, s, task.units.get(s))) is None else v for s in spec.slots])
-    return TaskData(task, X, np.isfinite(X), d["y"], d["subject"], d["dataset"], d["record"], d["role"], d["fold"], q)
+    st = d["start"].astype(np.float64) if "start" in d.files else np.arange(len(X), dtype=np.float64)
+    return TaskData(
+        task, X, np.isfinite(X), d["y"], d["subject"], d["dataset"], d["record"], d["role"], d["fold"], q, st
+    )
 
 
 def folds(td: TaskData) -> list[int]:

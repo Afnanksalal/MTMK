@@ -241,8 +241,9 @@ def pooling() -> Path | None:
         y = np.arange(len(names))[::-1]
         for yi, c in zip(y, cell, strict=True):
             sig = c["ci"][0] > 0 or c["ci"][1] < 0
-            ax.plot(c["ci"], [yi, yi], color=SIG if sig else NS, lw=1.4)
-            ax.plot(c["value"], yi, "o", color=SIG if sig else NS, ms=4)
+            col = (BETTER if c["value"] > 0 else SIG) if sig else NS
+            ax.plot(c["ci"], [yi, yi], color=col, lw=1.4)
+            ax.plot(c["value"], yi, "o", color=col, ms=4)
         ax.axvline(0, color="black", lw=0.8)
         ax.set_yticks(y)
         ax.set_yticklabels(names)
@@ -278,6 +279,67 @@ def edge_export() -> Path | None:
     return _save(fig, "edge_export.png")
 
 
+def _v2_delta(name, pairs, metric, xlabel):
+    tasks = []
+    for task in config.task_names():
+        result = _load(f"v2/{task}.json")
+        if result is None or (metric == "acc" and result["kind"] != "cls"):
+            continue
+        full = result["test"]["scenarios"]["full"]["comparisons"]
+        tasks.append((task, full))
+    if not tasks:
+        return None
+    rows = [
+        (task, comparison, full[comparison][metric])
+        for task, full in tasks
+        for comparison in pairs
+        if comparison in full
+    ]
+    if not rows:
+        return None
+    fig, ax = _plt().subplots(figsize=(8, max(2.2, 0.25 * len(rows) + 1.0)))
+    for y, (_, _, item) in enumerate(reversed(rows)):
+        lo, hi = item["ci"]
+        point = item["diff"]
+        improve = point > 0 if metric == "acc" else point < 0
+        color = NS if lo <= 0 <= hi else (BETTER if improve else SIG)
+        ax.plot([lo, hi], [y, y], color=color)
+        ax.plot(point, y, "o", color=color, ms=4)
+    ax.set_yticks(range(len(rows)), [f"{task}   {comparison}" for task, comparison, _ in reversed(rows)])
+    ax.axvline(0, color="black", lw=0.8)
+    ax.set_xlabel(xlabel)
+    fig.tight_layout()
+    return _save(fig, f"{name}.png")
+
+
+def v2_vs_v1_accuracy() -> Path | None:
+    return _v2_delta("v2_vs_v1_accuracy", ("V2-Distill - C",), "acc", "Paired accuracy difference at full input")
+
+
+def v2_ablation_ladder() -> Path | None:
+    return _v2_delta(
+        "v2_ablation_ladder",
+        ("V2-Distill - V2-Raw", "V2-Causal - V2-Distill", "V2-Seq - V2-Distill"),
+        "acc",
+        "Paired accuracy difference at full input",
+    )
+
+
+def v2_aurc_gain() -> Path | None:
+    return _v2_delta(
+        "v2_aurc_gain", ("V2-Distill - C",), "aurc", "Paired AURC difference at full input (lower is better)"
+    )
+
+
+def v2_teacher_edge_gap() -> Path | None:
+    return _v2_delta(
+        "v2_teacher_edge_gap",
+        ("T-Unc - V2-Distill",),
+        "aurc",
+        "Teacher minus distilled edge AURC at full input",
+    )
+
+
 FIGURES: dict[str, Callable[[], Path | None]] = {
     "ccd1_primary_family": ccd1_family,
     "ccd2_primary": ccd2_primary,
@@ -286,6 +348,10 @@ FIGURES: dict[str, Callable[[], Path | None]] = {
     "full_coverage_accuracy": full_coverage,
     "pooling": pooling,
     "edge_export": edge_export,
+    "v2_vs_v1_accuracy": v2_vs_v1_accuracy,
+    "v2_ablation_ladder": v2_ablation_ladder,
+    "v2_aurc_gain": v2_aurc_gain,
+    "v2_teacher_edge_gap": v2_teacher_edge_gap,
 }
 
 

@@ -105,3 +105,17 @@ PhysioNet drops long transfers, refuses a host with about 40 connections open, a
 
 ### D33. Nurse stress dropped
 The Nurse stress dataset (Dryad) is not used and no download step exists for it. Reason: owner decision, not a technical block. Stress-Predict, pooled into E2multi, already supplies balanced E4 stress data. Consequence: the E2 head has no real-workplace stress set; the limits section of `docs/RESULTS.md` already names the lab-protocol proxy.
+
+### D34. All models exported; E1multi stays local
+All 12 tasks are exported to TFLite (`artifacts/export/<task>/`, git-ignored, with `contract.json`). The E1multi model was trained partly on DREAMT. It stays on this machine and is not published until the PhysioNet Restricted Health Data License terms for derived models have been checked (D28). The other 11 models come from openly licensed data.
+
+## 2026-12-14
+
+### D35. Separate dual-track benchmark
+
+MTMK v2 compares a high-capacity teacher and a distilled edge student against
+the frozen v1 baselines. All available seeds within a fold contribute teacher
+targets. Single-seed tasks retain their original seed schedule. The v2
+pipeline writes to `artifacts/*_v2` and `results/v2`, and the two ECG
+confirmation comparisons are retrospective. D28 and D34 govern DREAMT-derived
+outputs.
