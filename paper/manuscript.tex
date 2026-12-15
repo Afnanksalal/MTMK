@@ -1,0 +1,186 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\title{Selective Prediction Under Sensor Missingness: A Benchmark for Compact Wearable and ECG Models}
+\author{\IEEEauthorblockN{Afnan K. Salal}
+\IEEEauthorblockA{Independent Researcher\\
+\href{mailto:itsafnanksalal@gmail.com}{itsafnanksalal@gmail.com}}}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Missing sensor readings and plausible but stale readings present different problems for a model that can defer a prediction. We evaluate both problems with compact temporal models on 12 tasks spanning sleep, activity, laboratory stress, physiological trend forecasting, and electrocardiography. The study compares a frozen mask-aware baseline with a model that combines signal conditioning, missingness augmentation, masked pretraining, and teacher--student distillation. On identical held-out windows with blocks of input removed, the distilled model has higher measured accuracy on all ten classification tasks. Paired 95\% intervals exclude zero on eight tasks, with a gain of 5.3 percentage points for pooled wrist stress. Distillation adds smaller and more variable gains over the corresponding undistilled model. In earlier preregistered evaluations, a fault-aware deferral rule met three of four criteria on simulated ECG faults and one of three criteria on human-graded recordings. On the latter, counting missing values outperformed the deferral rule for unacceptable 12-lead recordings. These results support evaluating prediction accuracy and deferral separately under each fault type. All 12 compact students were exported to TensorFlow Lite with 51.9--73.4 thousand parameters.
+\end{abstract}
+
+\begin{IEEEkeywords}
+selective prediction, missing sensor data, wearable sensing, electrocardiography, knowledge distillation, edge inference
+\end{IEEEkeywords}
+
+\section{Introduction}
+A wearable model can receive fewer channels than it was trained with, lose a contiguous section of signal, or continue receiving numbers from a sensor that has stopped changing. A reading frozen at its last value can appear fully observed to a system that only checks for missing values. Models also face shifts in sensor placement, device hardware, cohort composition, and label definitions. A system must decide both what to predict and how confidently to act on that prediction.
+
+Selective prediction allows a model to defer uncertain cases and evaluate errors among the cases it retains \cite{geifman2017,geifman2019}. A useful deferral rule should preserve the predictions most likely to be correct when inputs deteriorate. Whether a rule does so depends on whether the underlying predictor tolerates the fault and whether its score ranks failures well. A method can improve accuracy without improving the ranking at a fixed error rate. Conversely, a fault detector can identify poor signal quality on recordings that carry no task label.
+
+We use three sets of evidence to examine these questions. First, our frozen benchmark compares model confidence with a coverage-conditioned deferral score. Second, two preregistered studies test a fault-aware rule on simulated ECG faults and human-graded recordings. Third, a retrospective benchmark evaluates a compact student that combines conditioning and missingness-aware training. Paired evaluation on the same held-out windows measures the combined effect of the new training recipe. An undistilled student provides a comparison for the incremental effect of teacher supervision. The code, task definitions, and aggregate results are available with the project.
+
+\section{Related Work}
+Geifman and El-Yaniv evaluate selective classifiers using risk and coverage, and later train a prediction model with an integrated reject option \cite{geifman2017,geifman2019}. Temperature scaling adjusts reported probabilities, while deep ensembles combine predictions from independently trained models \cite{guo2017,deepensemble}. These approaches provide distinct baselines for ranking, calibration, and prediction. We compare their behavior when a sensor channel disappears or reports a stale value.
+
+ModDrop shows how modality dropout during training can improve robustness in a multimodal recognition system \cite{moddrop}. Partial convolution provides a related way to normalize an operation by the observed portion of its input \cite{partialconv}. Our study applies masked training and mask-aware operations to temporal physiological signals and tests whether their gains extend to incomplete windows and external cohorts. Teacher--student distillation transfers a larger model's predictive distribution to a compact network \cite{distill}. Here, the teacher scores each training window with its original available readings, and the student can receive a corrupted view of that same window.
+
+The PhysioNet/CinC 2021 Challenge examined ECG classification across lead configurations and datasets, with cohort differences posing a substantial generalization challenge \cite{physionet,physionet2026,cinc21}. Our ECG experiments use a binary endpoint that can be mapped across the selected datasets and measure both prediction error and the performance of the deferral score. The sleep experiments extend the same evaluation to wrist recordings and use an EEG-based task as a separate comparison.
+
+\section{Datasets and Tasks}
+Table~\ref{tab:data} lists datasets by task. The four-class sleep targets are wake, light sleep, deep sleep, and rapid eye movement sleep. The E1 family uses wearable-style summaries of heart rate and motion, supplemented by other channels when available. HMC contributes ECG-derived heart rate variability and respiration features. E1eeg uses EEG-derived band powers with other available polysomnography channels. The Sleep-EDF cassette cohort supplies its development folds, and the telemetry cohort supplies an external test. BIDSleep's expert-corrected Dreem labels are an EEG-based reference. PSGWatch provides an accelerometer-only external test for E1multi.
+
+\begin{table*}[!t]
+\centering
+\caption{Dataset roles in the 12-task benchmark. External ECG evaluations are listed separately in the text.}
+\label{tab:data}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Task & Training and held-out evaluation data & Target or additional external test \\
+\midrule
+E1 & SleepAccel \cite{walch,sleepaccel,nsrr}, HMC \cite{hmc,hmcstudy} & Four sleep stages from wearable-style summaries \\
+E1eeg & Sleep-EDF cassette \cite{kemp,sleepedfx} & Four sleep stages from EEG-based features, telemetry external \\
+E1multi & E1 cohorts, DREAMT \cite{dreamt}, Wearanize+ \cite{wearanize} & Four sleep stages, PSGWatch \cite{psgwatch} and BIDSleep \cite{bidsleep} external \\
+E2 & WESAD \cite{wesad}, Wearable Device Dataset \cite{hongn} & Laboratory stress protocol versus baseline \\
+E2multi & E2 cohorts, Stress-Predict \cite{stresspredict,stresspredictresp} & Pooled laboratory stress protocol versus baseline \\
+E2act & PPG-DaLiA \cite{dalia} & Dynamic versus static activity \\
+E2cap & CAPTURE-24 \cite{capture24,capture24data} & Sleep, sedentary, light, and moderate-to-vigorous activity \\
+E3 & NHANES 2011--2014 \cite{nhanes2011,nhanes2013} & HbA1c group from activity summaries \\
+E4 & NHANES 2011--2014 \cite{nhanes2011,nhanes2013} & Next-day mean of observed channels \\
+E4fit & LifeSnaps \cite{lifesnaps,lifesnapsdata} & Next-day mean of observed Fitbit channels \\
+ECG1 & PhysioNet/CinC Challenge 2017 \cite{cinc17} & Normal rhythm, atrial fibrillation, other rhythm, or noisy \\
+ECG12 & PTB-XL v1.0.3 \cite{ptbxl,ptbxlstudy} & Normal versus abnormal ECG label \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Sleep labels are aggregated to five-minute bins, and sleep models use up to two hours of recent context. Stress and activity tasks use fixed-length contexts with task-specific stride. ECG inputs are represented at 100~Hz. ECG12 reads ten-second recordings. ECG1 aggregates predictions from nine-second segments by recording. E4 and E4fit use seven days of hourly data to forecast means for the next day. Their channel units and scales differ, so we report them separately. E3 predicts a binary laboratory-measurement group defined by an HbA1c threshold of 5.7\% from daily activity summaries. That task measures association in a public survey.
+
+For ECG12, Georgia from the 2021 Challenge \cite{cinc21,cinc21study} and Chapman-Shaoxing/Ningbo \cite{chapman,chapmanstudy} provide independent diagnostic-label cohorts. We map their rhythm statements to a binary research endpoint, whose labeling convention differs from the PTB-XL superdiagnostic labels. Set A of the 2011 Challenge supplies human judgments of 12-lead recording acceptability \cite{cinc11}. Noise Holter supplies expert grades for single-lead signal noise \cite{noiseholter}. The latter two datasets evaluate fault ranking. Their grades describe input quality. The 2021 Challenge archive also credits the PTB Diagnostic ECG Database and PTB-XL as parent resources \cite{ptbdb,ptbxl}.
+
+Separate signal-processing checks used MIT-BIH Arrhythmia \cite{mitbih} and BIDMC PPG and Respiration \cite{bidmc,bidmcstudy}. The earlier simulated-fault study also included the 25-night UCDDB sleep cohort \cite{ucddb} as a secondary endpoint. These checks are outside the 12-task prediction table.
+
+\section{Methods}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/pipeline.pdf}
+\caption{Training and deployment paths for the distilled student. Teacher targets use training windows with their original availability. The compact student sees labels and may receive corrupted sensor inputs. At evaluation, the student runs with its own confidence score.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Splits and evaluation conditions}
+We use five group-disjoint folds for the cross-validation tasks. Each fold reserves a separate validation subset from its training partition. PTB-XL uses its official patient-disjoint split, with folds 1--8 for fitting, fold 9 for validation, and fold 10 for testing. We group recordings by person where identifiers are available and by recording where person identifiers are unavailable. Scalers and preprocessing thresholds are estimated on the training data. The outer test assignments and random draws for test corruptions are shared by the frozen and updated models.
+
+The full-input condition retains each dataset's native availability pattern. Channel-drop conditions remove channels from those observed in a window. Block missingness removes a contiguous span covering approximately 40\% of each affected channel's observed extent. A stale-value condition fills a span with the last observed value and retains the observation flag. The ECG evaluations also use specified lead subsets and held-out fault mixtures. The dropout simulations act on real recorded signals.
+
+\subsection{Frozen models and fault-aware deferral}
+The frozen predictors use compact causal temporal convolutions. Baseline C supplies an explicit observation mask with the scaled readings. We also compare zero and median filling, temperature scaling, ensembles where multiple seeds are available, and an integrated rejection baseline. Our first coverage-conditioned deferral score combines model confidence with the fraction and pattern of available inputs. The original evaluation tested this score against the predictor's own confidence.
+
+The follow-up rule, CCD v2, has three main components. It marks suspected flat or repeated ECG values as missing, checks support for the resulting channel layout, and uses predictions under repeated test-time masks in its confidence score. It also routes unsupported layouts to a zero-fill predictor. This changes both the predictor used and the order in which cases are deferred. The preregistered simulations compare against model C on two ECG cohorts. The separate real-fault preregistration compares the same frozen rules on human grades. Score hashes were committed before the labels were joined in each preregistered study.
+
+\subsection{Updated compact student}
+Figure~\ref{fig:pipeline} shows training and evaluation. Each input is a window of values and a matching binary mask. The deterministic conditioner robust-scales input and computes contextual features on wearables. For ECG, the conditioner can mask long exact-repeat runs and subtract a mask-aware local baseline. A normalized partial convolution followed by temporal blocks and mask-aware pooling forms the feature extractor. The v2 encoders are initialized by masked reconstruction with a representation-consistency term. Auxiliary pretraining data are selected according to the task and fold and use compatible channel units. DREAMT contributes only to E1multi.
+
+
+For classification, the larger teachers produce temperature-scaled probabilities at $T=2$. Within each fold, we average these probabilities across the available teacher seeds. The student minimizes
+\begin{equation}
+\mathcal{L}=(1-\alpha)\mathcal{L}_{\mathrm{sup}}
+  +\alpha T^2 D_{\mathrm{KL}}(\bar p_{t,T}\,\|\,p_{s,T}),
+\end{equation}
+with $\alpha=0.5$ and a supervised cross-entropy term. For regression, the student learns from a moment-matched teacher distribution and the observed target slots. The regression loss combines supervised Gaussian negative log-likelihood and a Huber term with a distillation term based on Gaussian divergence and mean agreement. The undistilled student uses the same compact architecture and supervised augmentation. The larger teachers are used during training. Single-seed tasks use one teacher per fold.
+
+The classification confidence score combines the maximum calibrated class probability with one minus normalized entropy. Forecast confidence uses predicted uncertainty. Both can include a coverage multiplier with its exponent selected on validation data. For sequential tasks we also evaluate a causal filter and an offline smoother. The main comparison uses the standalone student.
+
+\subsection{Metrics and estimation}
+We report accuracy and balanced accuracy for classification and mean absolute error (MAE) in fold-scaled target units for regression. To evaluate deferral, we sort examples by descending confidence and let $\ell_{(i)}$ denote the loss of the $i$th example. The discrete area under the risk--coverage curve (AURC) is
+\begin{equation}
+\mathrm{AURC}=\frac{1}{n}\sum_{k=1}^{n}\frac{1}{k}\sum_{i=1}^{k}\ell_{(i)}.
+\end{equation}
+Lower AURC indicates lower average error among retained cases. Because the measure combines accuracy and ranking quality, we report accuracy or MAE alongside AURC. For human-graded signal faults, we report AUROC for ranking faulty cases ahead of clean cases.
+
+V2 differences use a paired cluster bootstrap with 1,000 resamples on benchmark folds. Each resample uses the same groups for both models. The v2 intervals are exploratory and are not adjusted for the number of reported comparisons. The two earlier CCD v2 studies use their respective prespecified endpoint families, thresholds, and Holm adjustment \cite{holm}. We report these separately from the retrospective v2 re-evaluation on the same cohorts.
+
+\section{Results}
+\begin{table*}[!t]
+\centering
+\caption{Full-input scores and paired effects under block missingness. Accuracy and its differences are in percent and percentage points, respectively. MAE and its differences use fold-scaled units. Block differences are distilled minus frozen C, with paired 95\% intervals for the task metric. Smaller MAE and AURC are better.}
+\label{tab:results}
+\small
+\begin{tabular}{@{}lrlrrrcr@{}}
+\toprule
+ & & & \multicolumn{3}{c}{Full input} & \multicolumn{2}{c}{Block missingness} \\
+\cmidrule(lr){4-6}\cmidrule(l){7-8}
+Task & Test units & Metric & Frozen C & V2 base & V2 distilled & Difference [95\% interval] & $\Delta$AURC \\
+\midrule
+\input{benchmark_rows.tex}
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.89\textwidth]{figures/paired_effects.pdf}
+\caption{Paired effects for the distilled model compared with frozen C. Lines show exploratory 95\% subject-cluster bootstrap intervals. Accuracy improves to the right. MAE improves to the left. Full input retains each dataset's original availability.}
+\label{fig:paired}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fault_ranking.pdf}
+\caption{Retrospective fault ranking on human-graded ECG. The reference score is missing fraction for CinC 2011 and the v2 student's noisy-class probability for Noise Holter. The horizontal line marks chance ranking.}
+\label{fig:faults}
+\end{figure}
+
+\subsection{Prespecified evidence on deferral}
+The first coverage-based score improved AURC in one of 47 Holm-adjusted comparisons and had higher AURC in six. This result motivates the later input-fault checks. The simulated-fault follow-up met three of four prespecified criteria. Georgia was the exception under lead-I-only input, where AURC increased from 0.117 to 0.127. On Chapman-Shaoxing/Ningbo, the rule reduced AURC from 0.159 to 0.085 under stale input and from 0.247 to 0.189 under lead-I-only input. Under the prespecified all-tests rule, the overall hypothesis was unsupported.
+
+The real-fault study met one of three prespecified criteria. On CinC 2011, CCD v2 increased fault-ranking AUROC from 0.494 to 0.724. Counting the fraction of missing samples reached 0.864. On Noise Holter, CCD v2 scored 0.544 for heavy noise versus clean and 0.576 for light noise versus clean. The frozen model confidence reached 0.564 and 0.620, respectively. The real-fault results distinguish a dead or absent lead from a waveform with additive noise. The earlier UCDDB secondary analysis found no clear change in selective risk.
+
+\subsection{Paired comparison of the compact predictors}
+Table~\ref{tab:results} reports the full-input results and paired block-missingness differences. Under block missingness, V2-Distill had higher accuracy on all ten classification tasks. Eight paired 95\% intervals excluded zero. The largest block gain was on E2multi at 5.3 percentage points (95\% interval 2.6--7.9). On the PTB-XL test split, the lead-I condition gave a 13.4-point accuracy gain (11.3--15.3). This single-lead evaluation still uses the PTB-XL label and is distinct from the four-class ECG1 task.
+
+The undistilled v2 model accounts for most of the full-input accuracy increase on ECG12 and E2multi. On E1 under block missingness, the distilled model added 1.5 points over the undistilled student (0.7--2.2). For E4fit under block missingness, distillation reduced MAE by a further 0.0019 (0.0008--0.0031 reduction). Other effects were smaller or varied in direction. The frozen-to-v2 comparison changes the encoder, conditioning, pretraining, augmentation, and scoring together. Figure~\ref{fig:paired} shows the paired differences for the combined recipe.
+
+\subsection{External cohorts and graded faults}
+E1multi improved full-input accuracy from 56.0\% to 58.8\% on BIDSleep and from 62.9\% to 64.4\% on PSGWatch. Balanced accuracy of the distilled student was 43.9\% and 35.1\%, respectively. The E1eeg telemetry accuracy declined from 83.8\% to 82.5\%. These results show the importance of cohort and class balance when interpreting improvements on the development folds.
+
+In the retrospective ECG re-evaluation, V2-Distill reduced full-input AURC from 0.069 to 0.062 on Georgia and from 0.087 to 0.067 on Chapman-Shaoxing/Ningbo. The fault-grade results were mixed (Fig.~\ref{fig:faults}). On CinC 2011, V2-Distill ranked unacceptable signals with AUROC 0.583. CCD v2 and missing fraction scored higher. On Noise Holter, the student's ordinary score reached 0.575 for heavy noise and 0.750 for light noise. Using its explicit noisy-class probability as the score reached 0.993 and 0.915, respectively. Those numbers measure alignment with quality grades on this cohort.
+
+\subsection{Export and CPU timing}
+We exported one selected distilled checkpoint per task to TensorFlow Lite and compared it with PyTorch on 64 held-out windows per export plus explicit empty-input and, for ECG, flatline probes. The classifier comparison uses absolute tolerance $2\times 10^{-6}$. The regression comparison uses absolute tolerance $2\times 10^{-5}$ and an additional relative tolerance $10^{-6}$ for physical-unit means and standard deviations. All 12 exports passed. File sizes ranged from 238 to 331~KiB, and median inference times ranged from 0.038 to 1.251~ms on one CPU thread. Timing covers the exported model call on the benchmark host. The device integration, upstream raw-signal processing, and end-to-end wearable runtime were outside the timing experiment.
+
+\section{Discussion and Limitations}
+We find the strongest evidence for improving the underlying predictor under missing or degraded inputs. Deferral has a separate failure mode: a score that works for a missing lead can perform poorly when the waveform still looks present but contains noise. The false sense of safety from treating both cases as equivalent matters when the system chooses which predictions to retain. The 2011 Challenge missing-fraction baseline and the Noise Holter noisy-class result show why task-specific quality checks should appear beside learned confidence baselines.
+
+Dataset quality and labels constrain the conclusions. Laboratory stress protocols, coarse activity labels, and the HbA1c group are proxy endpoints. The sleep tests mix polysomnography and headband labels, while the two ECG confirmation cohorts use label mappings that differ from training. Small cohorts such as the 15-person PPG-DaLiA evaluation and single-seed tasks limit estimates of variability. Some source collections lack patient identifiers, so resampling cannot account for any unobserved within-person dependence. The simulated fault patterns do not estimate the prevalence or distribution of faults in deployment.
+
+The retrospective analyses reuse previously examined cohorts. The intervals quantify paired sample variation on those cohorts and have no across-task multiplicity correction. The current ablation isolates adding teacher targets to the v2 recipe. It leaves the effects of conditioning, pretraining, architecture, and augmentation partly entangled. These results describe retrospective research tasks. Prospective use, clinical utility, and fairness across demographic subgroups were outside the study.
+
+\section{Conclusion}
+Across 12 paired tasks, compact v2 models generally handled block missingness better than the frozen mask-aware models. The added value of distillation depended on the task and input condition. The ECG studies show that gains in selective prediction also depend on how the fault presents. Benchmarking withheld predictions therefore calls for a joint report of accuracy, risk at partial coverage, and input quality checks on independently collected recordings.
+
+\section*{Data and Code Availability}
+The \href{https://github.com/Afnanksalal/MTMK/tree/66289ac}{MTMK repository at commit \texttt{66289ac}} contains the implementation, aggregate results, split construction, and reproduction instructions. The source datasets are available through the providers cited above and listed in the \href{https://github.com/Afnanksalal/MTMK/blob/b7d0298/datasets/MANIFEST.md}{versioned dataset manifest}. Reproducing E1multi requires credentialed access to DREAMT and acceptance of its data-use agreement. The project keeps DREAMT records, per-participant predictions, and DREAMT-derived model binaries local. The repository publishes aggregate results.
+
+\section*{Declarations}
+This work received no funding. The study used existing datasets and involved no recruitment or new data collection. Most datasets are openly accessible. DREAMT was used under its credentialed-access terms.
+
+\section*{Acknowledgment}
+The National Sleep Research Resource was supported by the U.S. National Institutes of Health, National Heart Lung and Blood Institute (R24 HL114473, 75N92019R002, 75N92025R00007).
+
+The author used AI tools, including OpenAI Codex, to research concepts and assist with benchmark implementation, manuscript drafting and editing, and code for the figures and tables. The author is responsible for the implementation, analysis, and manuscript.
+
+\section*{Preprint Licence}
+The manuscript is available under \href{https://creativecommons.org/licenses/by/4.0/}{Creative Commons Attribution 4.0 International}. The licence includes a disclaimer of warranties and limitation of liability. Source datasets and repository code retain their separate terms.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
