@@ -424,7 +424,8 @@ def v2_edge_specs() -> Path | None:
 
     from matplotlib.patches import Patch
 
-    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="black", label=g) for g in GROUP_COLORS if any(r["group"] == g for r in rows)]
+    present = {r["group"] for r in rows}
+    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="black", label=g) for g in GROUP_COLORS if g in present]
     handles.append(Patch(facecolor="white", edgecolor="black", hatch="//", label="research (not shipped)"))
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), bbox_to_anchor=(0.5, -0.02), frameon=False)
     fig.suptitle("V2-Distill edge exports by MoE group (1 CPU thread)", y=1.02)
@@ -504,15 +505,17 @@ def v2_accuracy_by_group() -> Path | None:
         return None
 
     def _order(rows: list[dict]) -> list[dict]:
-        return sorted(
-            rows,
-            key=lambda r: (list(GROUP_COLORS).index(r["group"]) if r["group"] in GROUP_COLORS else 99, r["task"]),
-        )
+        def key(r):
+            order = list(GROUP_COLORS).index(r["group"]) if r["group"] in GROUP_COLORS else 99
+            return order, r["task"]
+
+        return sorted(rows, key=key)
 
     cls_rows, reg_rows = _order(cls_rows), _order(reg_rows)
     plt = _plt()
     n_panels = int(bool(cls_rows)) + int(bool(reg_rows))
-    fig, axes = plt.subplots(1, n_panels, figsize=(4.2 * n_panels + 1.5, max(2.6, 0.28 * max(len(cls_rows), len(reg_rows), 1) + 1.0)))
+    height = max(2.6, 0.28 * max(len(cls_rows), len(reg_rows), 1) + 1.0)
+    fig, axes = plt.subplots(1, n_panels, figsize=(4.2 * n_panels + 1.5, height))
     axes = list(np.atleast_1d(axes))
 
     def _panel(ax, rows, xlabel, title, xlim=None):
@@ -531,7 +534,13 @@ def v2_accuracy_by_group() -> Path | None:
 
     i = 0
     if cls_rows:
-        _panel(axes[i], cls_rows, "accuracy (95% subject-bootstrap CI)", "Classification · V2-Distill", (0.5, 1.02))
+        _panel(
+            axes[i],
+            cls_rows,
+            "accuracy (95% subject-bootstrap CI)",
+            "Classification · V2-Distill",
+            (0.5, 1.02),
+        )
         i += 1
     if reg_rows:
         _panel(axes[i], reg_rows, "MAE (lower is better)", "Regression · V2-Distill")
@@ -539,12 +548,19 @@ def v2_accuracy_by_group() -> Path | None:
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
 
-    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="black", label=g) for g in GROUP_COLORS if any(r["group"] == g for r in cls_rows + reg_rows)]
+    present = {r["group"] for r in cls_rows + reg_rows}
+    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="black", label=g) for g in GROUP_COLORS if g in present]
     handles += [
         Line2D([], [], marker="o", color="black", lw=0, label="ship"),
         Line2D([], [], marker="D", color="black", lw=0, label="research"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=min(6, len(handles)), bbox_to_anchor=(0.5, -0.02), frameon=False)
+    fig.legend(
+        handles=handles,
+        loc="lower center",
+        ncol=min(6, len(handles)),
+        bbox_to_anchor=(0.5, -0.02),
+        frameon=False,
+    )
     fig.suptitle("Held-out full-coverage quality by MoE group", y=1.02)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     return _save(fig, "v2_accuracy_by_group.png")
