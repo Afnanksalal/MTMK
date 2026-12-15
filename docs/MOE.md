@@ -67,7 +67,9 @@ Ship artifacts: `artifacts/moe/f{fold}_s{seed}/`. Research: `artifacts/moe/resea
 ### Entry-point contract
 
 ```python
-def run(groups: list[str], folds: list[int] | None, seeds: list[int] | None, *, research: bool = False) -> dict | None: ...
+def run(
+    groups: list[str], folds: list[int] | None, seeds: list[int] | None, *, research: bool = False
+) -> dict | None: ...
 ```
 
 ## File map
