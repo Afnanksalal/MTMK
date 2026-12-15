@@ -1,10 +1,10 @@
 # Methods
 
-Everything below is implemented in `src/mtmk/` and parameterised by `configs/`. Section numbers in brackets point to the code.
+The [package](../src/mtmk/) implements the methods using [repository configurations](../configs/). Source filenames in section headings refer to paths under `src/mtmk/`.
 
 ## 1. Data
 
-Twelve core public datasets (thirteen downloads: NHANES accelerometry and NHANES labs are separate), downloaded by `datasets/download_core.sh` with checksum verification where the publisher provides it (`data/STATUS.txt`, `datasets/AUDIT.md`). Eight datasets were added on 2026-12-12 (second table); they enter as new tasks, so the results of the core tasks stay reproducible (D25). The CCD v2 confirmation sets (Georgia, Chapman-Shaoxing and Ningbo, UCDDB) are described in `docs/PREREGISTRATION_CCD2.md`. Raw data are never committed. All sets except DREAMT are open; DREAMT is PhysioNet credentialed data, and no DREAMT values enter the repository (D28).
+Twelve core public datasets (thirteen downloads: NHANES accelerometry and NHANES labs are separate), downloaded by `datasets/download_core.sh` with checksum verification where the publisher provides it (`data/STATUS.txt`, `datasets/AUDIT.md`). Eight datasets were added on 2026-12-12 (second table); they enter as new tasks, so the results of the core tasks stay reproducible (D25). The CCD v2 confirmation sets (Georgia, Chapman-Shaoxing and Ningbo, UCDDB) are described in `docs/PREREGISTRATION_CCD2.md`. Raw data are never committed. DREAMT requires PhysioNet credentials and a data-use agreement. Access and usage terms for each source are in the [dataset audit](../datasets/AUDIT.md).
 
 | Dataset | Used for | Subjects used | Licence |
 |---|---|---|---|
@@ -30,9 +30,9 @@ Added datasets (data cards in `docs/datasets/`):
 | LifeSnaps (Yfantidou et al. 2022) | E4fit | 67 of 71 | CC BY 4.0 |
 | PSGWatch (Biegański et al.) | E1multi external | 33 nights | CC BY 4.0 |
 | Noise Holter Database 1.0.0 | CCD v2 real faults, ECG1 | 197 patients | ODC-By 1.0 |
-| CinC Challenge 2011, set A (Silva et al. 2011) | CCD v2 real faults, ECG12 | 998 recordings | PhysioNet open access |
+| CinC Challenge 2011, set A (Silva et al. 2011) | CCD v2 real faults, ECG12 | 998 recordings | ODC-By 1.0 |
 | DREAMT 2.2.0 (Wang et al.) | E1multi train | 100 participants, one night each, 7,562 windows | PhysioNet Restricted Health Data 1.5.0 |
-| BIDSleep 1.0.1 (Song et al. 2025) | E1multi external | 47 people, 253 nights, 15,095 windows | ODC-By 1.0 |
+| BIDSleep 1.0.1 (Song et al. 2026) | E1multi external | 47 people, 253 nights, 15,095 windows | ODC-By 1.0 |
 
 ## 2. Signal processing [`signal/`]
 
@@ -67,7 +67,7 @@ Each adapter turns one subject into samples in the task's tensor contract. Datas
 
 Adapters for the datasets added on 2026-12-12 (each is registered in `adapters/__init__.py`; details in the data cards):
 
-- **DREAMT** (`dreamt.py`). Reads only the 64 Hz files. The IBI column is forward-filled on the 64 Hz grid, so beats are recovered from the held runs (a run that holds at most three equal intervals is split into beats; a longer run is an E4 dropout and keeps its first beat only). rhr, rmssd and sdnn come from these beats, activity and movement_var from ACC (counts / 64), skin_temp from TEMP. resp_proxy and tod_sin are NaN: there is no validated respiration estimate and no clock. Labels are the 30 s PSG stages, 5-min bins by the 6-of-10 rule; nights under 4 h of scored epochs are dropped. The files are not yet on disk, so no coverage figure exists.
+- **DREAMT** (`dreamt.py`). Reads only the 64 Hz files. The IBI column is forward-filled on the 64 Hz grid, so beats are recovered from the held runs (a run that holds at most three equal intervals is split into beats; a longer run is an E4 dropout and keeps its first beat only). rhr, rmssd and sdnn come from these beats, activity and movement_var from ACC (counts / 64), skin_temp from TEMP. resp_proxy and tod_sin are NaN: there is no validated respiration estimate and no clock. Labels are the 30 s PSG stages, 5-min bins by the 6-of-10 rule; nights under 4 h of scored epochs are dropped. The [DREAMT data card](datasets/dreamt.md) reports the acquired subset and feature coverage.
 - **Wearanize+** (`wearanize.py`, `wearanize_scores.py`). Reads the E4 arrays that `datasets/wearanize_extract.py` keeps from each Parquet night. rhr comes from BVP peaks (MAE 1.1 bpm against PSG ECG on 3 nights, against 2.4 for the E4 HR series). rmssd and sdnn stay NaN because BVP-derived RMSSD correlated with ECG at r = 0.46. Labels are ManualScores1. Bins are placed by sample index, never by the E4 start time in the JSON, which is hours off. 92 of the 100 nights have an E4.
 - **PSGWatch** (`psgwatch.py`, `_geneactiv.py`). GENEActiv accelerometer only: activity, movement_var and tod_sin are observed, the five other E1 slots are NaN. One wrist per night (the non-dominant one) and one device per wrist. Labels are the 20 s PSG page tags; the 5-min bin rule is applied to 20 s pages. Used as an external test of models trained with heart-rate slots.
 - **BIDSleep** (`bidsleep.py`). Apple Watch heart rate (bpm, binned) and acceleration, with the Dreem headband hypnogram after expert correction (`expert_label`) as label. This is an EEG-based reference, not PSG. rhr, activity, movement_var and tod_sin are observed; rmssd, sdnn, skin_temp and resp_proxy are NaN. Subject is the person, record the night. External only.
@@ -112,7 +112,7 @@ The CCD specification was fixed before the test folds were scored and was not ch
 
 ## 9. Metrics and statistics [`metrics.py`, `stats.py`, `aggregate.py`]
 
-Units are windows, except ECG1, where segment predictions and scores are averaged per record. Out-of-fold predictions are pooled over folds. Selective risk at coverage c: error rate (regression: MAE in robust-z units of the fold's scaler) of the c most confident units. AURC = mean risk over coverages 1/N to 1; E-AURC subtracts the AURC of an oracle ranking. 95 percent CIs: cluster bootstrap over subjects (1,000 resamples, seed 7) of the seed-averaged metric; method differences are computed on the same resamples (paired), with a two-sided percentile bootstrap p-value. Primary family: CCD - C in AURC for every task and missingness scenario on the held-out subjects, Holm-adjusted.
+Units are windows, except ECG1, where segment predictions and scores are averaged per record. Out-of-fold predictions are pooled over folds. Selective risk at coverage c: error rate (regression: MAE in robust-z units of the fold's scaler) of the c most confident units. AURC = mean risk over coverages 1/N to 1; E-AURC subtracts the AURC of an oracle ranking. 95 percent CIs: cluster bootstrap over subjects (1,000 resamples, seed 7) of the seed-averaged metric; method differences are computed on the same resamples (paired), with a two-sided percentile bootstrap p-value. The primary family uses 10,000 paired resamples and applies Holm correction to CCD minus C in AURC over the original nine tasks and their specified missingness scenarios.
 
 ## 10. Export [`export.py`]
 
@@ -120,7 +120,7 @@ The deployable model is C plus the CCD deferral model. It is rebuilt as a Tensor
 
 ## 11. Pooling comparison [`pooling.py`]
 
-`mtmk pooling` answers whether training on the added datasets helps the original ones. Pairs are listed in `configs/tasks.json` key `pooling` (E2 with E2multi, E1 with E1multi). For every dataset both tasks hold, windows are matched by the content hash (`sha1`) of input and label in the build manifests, so base and pooled models are scored on identical windows; matched labels are asserted equal. For each shared dataset and scenario, accuracy and AURC of C and CCD are computed per seed on the out-of-fold predictions and averaged over seeds. The difference (pooled minus base) has a 95 percent CI from a subject-cluster bootstrap (2,000 resamples, seed 11). Datasets only in the pooled task, and its external datasets, are reported on their own with bootstrap CIs, without a base to compare against. Output: `results/pooling.json`. Results for E2 against E2multi are in `docs/RESULTS.md` section 8; the E1 pair needs E1multi, which waits for DREAMT and BIDSleep, so it has no result yet.
+`mtmk pooling` answers whether training on the added datasets helps the original ones. Pairs are listed in `configs/tasks.json` key `pooling` (E2 with E2multi, E1 with E1multi). For every dataset both tasks hold, windows are matched by the content hash (`sha1`) of input and label in the build manifests, so base and pooled models are scored on identical windows; matched labels are asserted equal. For each shared dataset and scenario, accuracy and AURC of C and CCD are computed per seed on the out-of-fold predictions and averaged over seeds. The difference (pooled minus base) has a 95 percent CI from a subject-cluster bootstrap (2,000 resamples, seed 11). Datasets only in the pooled task, and its external datasets, are reported on their own with bootstrap CIs, without a base to compare against. Output: `results/pooling.json`. Both comparisons are in the [added-task results](RESULTS.md#8-added-datasets-2026-12-12).
 
 ## 12. CCD v2 on real sensor faults [`ccd2_real.py`]
 

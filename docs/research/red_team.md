@@ -1,6 +1,8 @@
 # Red team: CCD after a failed primary test
 
-Reviewed against `README.md`, `docs/RESULTS.md`, `docs/METHODS.md`, `docs/DECISIONS.md`, `docs/DESIGN.md`, and `results/primary_family.json`. No code or data were changed. The 47 Holm tests are real: CCD minus mask-aware confidence (C) in AURC is significantly negative once (ECG1 block, difference −0.0033, Holm p = 0.034), significantly positive six times, and null 40 times. Seven further cells look favourable before multiplicity correction and die under Holm, five of them on E4 with absolute differences around 0.001.
+> **Historical review (2026-12-12).** This is one of four independent reviews written before CCD v2 was frozen (see [`CCD_V2_PLAN.md`](CCD_V2_PLAN.md)). The v2 protocol in section 4 is a recommendation. The protocol that was frozen and run is [`PREREGISTRATION_CCD2.md`](../PREREGISTRATION_CCD2.md). It adopted the four-test ECG family, the 0.01 AURC minimum and Holm correction, and used three seeds instead of five. Results are in [`RESULTS_CCD2.md`](../RESULTS_CCD2.md).
+
+Reviewed against [`README.md`](../../README.md), [`docs/RESULTS.md`](../RESULTS.md), [`docs/METHODS.md`](../METHODS.md), [`docs/DECISIONS.md`](../DECISIONS.md), [`docs/DESIGN.md`](../DESIGN.md), and [`results/primary_family.json`](../../results/primary_family.json), as they stood on 2026-12-12. No code or data were changed. The 47 Holm tests are real: CCD minus mask-aware confidence (C) in AURC is significantly negative once (ECG1 block, difference −0.0033, Holm p = 0.034), significantly positive six times, and null 40 times. Seven further cells look favourable before multiplicity correction and die under Holm, five of them on E4 with absolute differences around 0.001.
 
 ## 1. What a redesign may and may not do
 

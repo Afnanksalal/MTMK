@@ -1,6 +1,6 @@
 # Data expansion plan (status 2026-12-13)
 
-Merged from `datasets_sleep.md`, `datasets_faults.md`, `datasets_freeliving.md` and `datasets_ecg_ppg_stress.md` (the four survey notes are kept as written, so they still list sets that were later dropped). Sets are open (no data-use agreement) unless marked. Adapters, tasks and data cards are in `src/mtmk/adapters/`, `configs/tasks.json` and `docs/datasets/`; the reasons are in D25 to D33 of `docs/DECISIONS.md`.
+Merged from [`datasets_sleep.md`](datasets_sleep.md), [`datasets_faults.md`](datasets_faults.md), [`datasets_freeliving.md`](datasets_freeliving.md) and [`datasets_ecg_ppg_stress.md`](datasets_ecg_ppg_stress.md) (the four survey notes are kept as written, so they still list sets that were later dropped). Sets are open (no data-use agreement) unless marked. Adapters, tasks and data cards are in [`src/mtmk/adapters/`](../../src/mtmk/adapters/), [`configs/tasks.json`](../../configs/tasks.json) and [`docs/datasets/`](../datasets/); the reasons are in D25 to D33 of [`docs/DECISIONS.md`](../DECISIONS.md). This is a planning record. Results for the new tasks are in [`RESULTS.md`](../RESULTS.md) section 8 and [`RESULTS_V2.md`](../RESULTS_V2.md).
 
 ## Tier 1: the planned additions
 
@@ -42,10 +42,12 @@ No open set has human-labelled wrist non-wear with a task label, and none labels
 
 ## Protocol
 
-Confirmation sets follow the rule used for CCD v2: pre-register first, score once, hash the score files before joining labels. Noise Holter and CinC 2011 followed it (tag `ccd2-real-prereg`, result in `docs/RESULTS_CCD2_REAL.md`). New training sets enter as new tasks so earlier results stay reproducible (D25).
+Confirmation sets follow the rule used for CCD v2: pre-register first, score once, hash the score files before joining labels. Noise Holter and CinC 2011 followed it (tag `ccd2-real-prereg`, result in [`docs/RESULTS_CCD2_REAL.md`](../RESULTS_CCD2_REAL.md)). New training sets enter as new tasks so earlier results stay reproducible (D25).
 
 ## Next
 
-1. DREAMT and BIDSleep finish downloading (`datasets/physionet_queue.sh dreamt bidsleep`), then `mtmk check-data`, `mtmk build E1multi`, `mtmk run E1multi`, `mtmk pooling`.
-2. Fill the DREAMT coverage numbers in its card (aggregates only, D28).
-3. Any further set needs a role and a task first; see "Adding a dataset" in `CONTRIBUTING.md`.
+Steps 1 and 2 were the open items on 2026-12-13. Both are done: E1multi results and its pooling comparison were committed on 2026-12-14 (commit `d1b570c`; `results/E1multi.json`, `results/pooling.json`), and the DREAMT card reports pooled coverage.
+
+1. ~~DREAMT and BIDSleep finish downloading (`datasets/physionet_queue.sh dreamt bidsleep`), then `mtmk check-data`, `mtmk build E1multi`, `mtmk run E1multi`, `mtmk pooling`.~~ Done.
+2. ~~Fill the DREAMT coverage numbers in its card (aggregates only, D28).~~ Done ([`docs/datasets/dreamt.md`](../datasets/dreamt.md)).
+3. Any further set needs a role and a task first; see "Adding a dataset" in [`CONTRIBUTING.md`](../../CONTRIBUTING.md).

@@ -1,6 +1,16 @@
 # PSGWatch data card
 
-Adapter: `src/mtmk/adapters/psgwatch.py` (reader: `_geneactiv.py`). Dataset name `psgwatch`, root `data/psgwatch`. Task: E1 (accelerometer-only).
+| At a glance | |
+|---|---|
+| Used for | E1multi, external shift test (never trained on) |
+| Access | Open (University of Warsaw Dataverse, no account) |
+| Licence | CC BY 4.0 |
+| Download | `./datasets/download_core.sh psgwatch` (needs `.venv/bin/python`, as the script lists files through it) |
+| On disk | 6.1 GB (65 GB raw PSG skipped) |
+| Restrictions | Attribution. Cite the dataset DOI and the associated paper. |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
+Adapter: `src/mtmk/adapters/psgwatch.py` (reader: `_geneactiv.py`). Dataset name `psgwatch`, root `data/psgwatch`. Task: E1multi, external (E1 input layout, accelerometer-only).
 
 Role: E1multi `external` (accelerometer-only shift test, D26). The adapter is registered as `psgwatch`; `metadata.ods` is parsed with the standard library.
 

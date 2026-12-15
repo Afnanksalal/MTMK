@@ -1,5 +1,15 @@
 # Wearanize+ OA PlugNPlay (Empatica E4 + PSG) -> E1
 
+| At a glance | |
+|---|---|
+| Used for | E1multi, training |
+| Access | Open (Radboud Data Repository, no account) |
+| Licence | CC BY 4.0 |
+| Download | `.venv/bin/python datasets/wearanize_extract.py --jobs 3`, then `.venv/bin/python -m mtmk.adapters.wearanize_scores` (or `make data-extra`) |
+| On disk | 0.5 GB kept of 35 GB (each night is downloaded, checked, reduced and deleted) |
+| Restrictions | Attribution. Cite the dataset and the paper below. Needs `pyarrow`. Do not use `download_core.sh wearanize` (abandoned full-release path). |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
 Adapter: `src/mtmk/adapters/wearanize.py` (score helper: `wearanize_scores.py`). Dataset name
 `wearanize`, root `data/wearanize`. Every number below was measured on the full 100-night release
 with the scripts described at the end.

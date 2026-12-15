@@ -1,6 +1,6 @@
 # MTMK v2 Dual-Track Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **Historical implementation plan (2026-12-14).** This plan was written in commit `2912d16`, before the code. The unchecked boxes are the plan's original form, not a progress record. The work landed in commits `c22d26a` through `b67eadb` (merged in `66289ac`), and some interfaces changed during implementation; for example, confirmation scoring lives in `src/mtmk/confirm_v2.py`, not in `aggregate_v2.py`. Measured results are in [`RESULTS_V2.md`](../../RESULTS_V2.md), and the plan is not evidence for them.
 
 **Goal:** Build, validate, train, evaluate, and TFLite-export the Dual-Track MTMK v2 system (`<100k` Edge Student distilled from a `~450k` Unconstrained Teacher, with in-graph signal cleaning/conditioning, open-licence cross-cohort masked pretraining, and causal/forward-backward sequence post-processing) across all 12 tasks without altering any v1 or CCD v2 artifact.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Python 3.12, PyTorch (CPU), NumPy, SciPy, scikit-learn, TensorFlow / LiteRT (`ai_edge_litert`), Matplotlib, pytest, ruff.
 
-**Spec:** `docs/superpowers/specs/2026-12-14-mtmk-v2-dual-track-design.md`
+**Spec:** [`docs/superpowers/specs/2026-12-14-mtmk-v2-dual-track-design.md`](../specs/2026-12-14-mtmk-v2-dual-track-design.md)
 
 ## Global Constraints
 

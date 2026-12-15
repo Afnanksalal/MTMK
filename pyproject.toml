@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mtmk"
 version = "0.3.0"
-description = "Selective prediction and coverage-conditioned deferral for lightweight wearable models under sensor missingness, on public data only."
+description = "Selective prediction and coverage-conditioned deferral for lightweight wearable models under sensor missingness."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"

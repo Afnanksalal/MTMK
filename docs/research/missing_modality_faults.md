@@ -1,12 +1,14 @@
 # Missing modalities, sensor faults and deferral: literature for the next CCD round
 
-Scope: why our mask-aware model C breaks on unseen layouts (ECG lead I only) and on stale values reported as observed, and what the literature says about fixing that and about deferring on it. Read against [RESULTS.md](/home/mr_goblin007a_gmail_com/research/mtmk/docs/RESULTS.md) and [DESIGN.md](/home/mr_goblin007a_gmail_com/research/mtmk/docs/DESIGN.md). Selective-prediction scores (MSP, ensembles, SPTD, SCOD theory) are covered in [literature_selective.md](/home/mr_goblin007a_gmail_com/research/mtmk/docs/research/literature_selective.md) and only referenced here.
+> **Historical review (2026-12-12).** This is one of four independent reviews written before CCD v2 was frozen (see [`CCD_V2_PLAN.md`](CCD_V2_PLAN.md)). Its expected gains are hypotheses. The frozen method is in [`PREREGISTRATION_CCD2.md`](../PREREGISTRATION_CCD2.md); the measured effect of fault-to-mask, routing and the masking ensemble is in [`RESULTS_CCD2.md`](../RESULTS_CCD2.md) sections 2 and 3. Citations were not re-checked after this date.
+
+Scope: why our mask-aware model C breaks on unseen layouts (ECG lead I only) and on stale values reported as observed, and what the literature says about fixing that and about deferring on it. Read against [RESULTS.md](../RESULTS.md) and [DESIGN.md](../DESIGN.md). Selective-prediction scores (MSP, ensembles, SPTD, SCOD theory) are covered in [literature_selective.md](literature_selective.md) and only referenced here.
 
 Source status: I read abstracts of the 2025 and 2026 preprints cited (not peer reviewed) and search summaries for older papers. I ran no code; statements about our pipeline are hypotheses.
 
 ## 0. Findings that matter most
 
-1. The stale scenario uses the same spans as `block` ([DESIGN.md](/home/mr_goblin007a_gmail_com/research/mtmk/docs/DESIGN.md) section 7). C scores AURC 0.149 on ECG1 block and 0.453 on ECG1 stale. If a detector turns stale spans into ordinary missing spans, C should return to roughly its block performance. That is the largest and cheapest gain on the table (hypothesis, to be tested).
+1. The stale scenario uses the same spans as `block` ([DESIGN.md](../DESIGN.md) section 7). C scores AURC 0.149 on ECG1 block and 0.453 on ECG1 stale. If a detector turns stale spans into ordinary missing spans, C should return to roughly its block performance. That is the largest and cheapest gain on the table (hypothesis, to be tested).
 2. Lead I is outside the training mask range. Training keeps at least ceil(0.25 x 12) = 3 leads; lead I is 1 of 12. A published benchmark finds that dropout training protects only up to the highest dropout rate seen in training (MuteBench, below). Extending the training range is a direct test.
 3. I found no paper that shows a signal-quality index improving AURC of a deep classifier over max-softmax. The evidence for quality indices is as detectors of unusable input, which is what we need for stale and lead-off faults, not for ranking ordinary errors.
 
@@ -50,7 +52,7 @@ Source status: I read abstracts of the 2025 and 2026 preprints cited (not peer r
 
 ### 2.2 Do quality indices improve selective prediction?
 
-- The evidence is thin. The pSQI preprint shows an SQI predicting where a downstream algorithm fails, which is the right target. An SQI-gated test-time adaptation preprint ([arXiv:2608.23347](https://arxiv.org/abs/2608.23347), abstract only) uses SQI to filter unreliable ECG. Applied ECG rejection studies cited in our earlier review find ensembles reject more robustly than single networks.
+- The evidence is thin. The pSQI preprint shows an SQI predicting where a downstream algorithm fails, which is the right target. An SQI-gated test-time adaptation preprint ([arXiv:2608.23347](https://arxiv.org/abs/2608.23347), abstract only) uses SQI to filter unreliable ECG. Applied ECG rejection studies cited in [literature_selective.md](literature_selective.md) find ensembles reject more robustly than single networks.
 - For CinC 2017 (ECG1), noisy recordings are one of the four labels, so an SQI is partly the label. Report ECG1 deferral with and without the noisy class to avoid crediting an SQI with label leakage.
 - My reading: a quality index helps a deferral rule when the fault is something the classifier cannot see (stale, lead off). It adds little for ordinary errors, where MSP already works.
 
@@ -63,7 +65,7 @@ Source status: I read abstracts of the 2025 and 2026 preprints cited (not peer r
 | Mahalanobis on the hidden layer (Lee et al., NeurIPS 2018, [arXiv:1807.03888](https://arxiv.org/abs/1807.03888)); health models: Park et al., NeurIPS 2021, [arXiv:2110.14019](https://arxiv.org/abs/2110.14019)) | Distance to class means in feature space | Means and a 32 x 32 covariance, no extra passes | Park et al. report high detection accuracy on health models across modalities, including shifted data | Fit on training windows under the training mask distribution. One caveat: a CNN study ([arXiv:2110.07043](https://arxiv.org/abs/2110.07043)) finds Mahalanobis weak in early layers; use the last hidden layer. |
 | Disagreement between A and C (my proposal) | Two already-trained models differ more when inputs are off-support | Second forward pass, no training | Ensemble diversity helps OOD detection (Xia and Bouganis, [arXiv:2207.07517](https://arxiv.org/abs/2207.07517), 2022) | A holds 74 percent on lead I where C falls to 64 percent, so their disagreement is plausibly large there. Hypothesis. |
 
-OOD scores rank errors worse than MSP (Jaeger et al., ICLR 2023, in the earlier review), so use them as a gate on novel inputs, not as the main ranking score. TinyML-specific detectors (TinyOOD, IEEE 2023; SNAP-UQ, [arXiv:2508.12907](https://arxiv.org/abs/2508.12907)) are unnecessary at our 0.03 to 0.7 ms latency.
+OOD scores rank errors worse than MSP (Jaeger et al., ICLR 2023, in [literature_selective.md](literature_selective.md)), so use them as a gate on novel inputs, not as the main ranking score. TinyML-specific detectors (TinyOOD, IEEE 2023; SNAP-UQ, [arXiv:2508.12907](https://arxiv.org/abs/2508.12907)) are unnecessary at our 0.03 to 0.7 ms latency.
 
 ## 4. Evaluating deferral on realistic mixed streams
 
@@ -75,7 +77,7 @@ OOD scores rank errors worse than MSP (Jaeger et al., ICLR 2023, in the earlier 
   2. Report AURC on the whole mixture, risk at 80 percent coverage per regime, and the share of fault windows deferred.
   3. Hold out fault types the rule was not designed for: flatline at zero, clipping, linear ramp across a gap, repeated value plus small noise, lead swap, ECG polarity inversion.
   4. Match the validation missingness to the intended deployment mixture (the mismatch study above), and keep subject-level bootstrap and Holm correction with the mixture as the single primary test.
-  5. Report AUROC of correctness and E-AURC next to AURC, since AURC alone can reward a more accurate predictor (Cattelan and Silva, UAI 2024, in the earlier review).
+  5. Report AUROC of correctness and E-AURC next to AURC, since AURC alone can reward a more accurate predictor (Cattelan and Silva, UAI 2024, in [literature_selective.md](literature_selective.md)).
 
 ## 5. Recommendations, ranked by expected gain per CPU-hour
 
@@ -94,6 +96,4 @@ Student input is masked, teacher input is the full window; loss is cross-entropy
 **5. Hidden-layer Mahalanobis as an extra factor in q, then channel-independent encoder if still needed. Cost: Mahalanobis is minutes; the encoder is a redesign.**
 Fit class means and covariance of the 32-unit last hidden layer on training windows under the training mask mix. Add the distance only if it improves held-out-fault detection beyond recommendations 1 and 2. A shared per-channel encoder with mask-weighted pooling is the architectural answer to unseen layouts, but MuteBench warns that channel-independent designs suffer under within-channel gaps on short sequences, so test it on `block` before adopting.
 
-Ensembling remains the best known selector in our results and should stay as the reference to beat, with SPTD (free checkpoints) as the cheapest extension, as noted in the earlier review.
-
-Content was rephrased for compliance with licensing restrictions.
+Ensembling remains the best known selector in our results and should stay as the reference to beat, with SPTD (free checkpoints) as the cheapest extension, as noted in [literature_selective.md](literature_selective.md).

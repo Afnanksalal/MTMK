@@ -1,6 +1,6 @@
 # Results: CCD v2 on real sensor faults
 
-Pre-registration: `docs/PREREGISTRATION_CCD2_REAL.md`, tag `ccd2-real-prereg`. Score-file hashes were committed (`25a61a6`) before any grade was joined, and the evaluation checked them. Full tables: `docs/RESULTS_CCD2_REAL_TABLES.md`; numbers: `results/ccd2_real/evaluation.json`. No deviation from the pre-registration.
+The [pre-registered study](PREREGISTRATION_CCD2_REAL.md) is tagged `ccd2-real-prereg`. Commit `25a61a6` records the score-file hashes before grade joins. Evaluation verified those hashes. See the [full tables](RESULTS_CCD2_REAL_TABLES.md) and [aggregate JSON](../results/ccd2_real/evaluation.json).
 
 ## Primary result
 
@@ -25,7 +25,7 @@ A trivial ranker does better on the full set: the share of missing input values 
 
 **Noise Holter (single-lead Holter, expert noise grades).** The faults here are mostly additive noise: mid- and high-frequency noise and baseline wander, in 93 percent of noisy windows. CCD v2 does not detect them, and it ranks slightly worse than C. Its fault mask targets stuck and flat signals and fires on almost nothing (0.0 percent of noisy records, 0.7 percent of clean). Its disagreement term between models A and C adds noise to the ranking rather than signal. The strongest ranker is the probability C assigns to its own `noisy` class (AUROC 0.85 for N2 vs Clean), which ECG1 learned from CinC 2017. The test-time masking ensemble alone (C-TTME) gives a small, consistent gain over C (+0.029 for N2, +0.009 for N1).
 
-## Reading
+## Interpretation
 
 - CCD v2's advantage on real data is confined to the fault type it was built for: dead, flat or missing leads in multi-lead recordings. There the advantage is large over the model's own confidence, but not over a direct count of missing values.
 - On additive noise, CCD v2 adds nothing over confidence. A model trained with an explicit noise class detects noise far better than any confidence-based deferral rule tested here.
@@ -33,4 +33,4 @@ A trivial ranker does better on the full set: the share of missing input values 
 
 ## Limits
 
-Single human grades; no diagnosis labels, so this measures fault ranking, not selective-classification risk; Noise Holter leads and device unnamed; CinC 2011 recordings treated as independent (no person id). See section 9 of the pre-registration.
+The endpoint ranks recordings by fault grade. It uses human quality grades without diagnostic labels. Noise Holter does not name the leads or device. The analysis treats CinC 2011 recordings as independent because person identifiers are unavailable. See the [pre-registration](PREREGISTRATION_CCD2_REAL.md).

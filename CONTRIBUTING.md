@@ -1,24 +1,22 @@
-# Contributing
+# Contributing to MTMK
 
-## Workflow
+## Set up and test
 
-1. `make install`, then `make lint test` before every commit. CI also runs `ruff check .` and `ruff format --check .` over the whole repository, so run those too.
-2. Keep configuration in `configs/`; code reads channel order, units, ranges, windows and protocol from there.
-3. Never impute in an adapter. Missing is NaN; the mask is derived from it.
-4. A change to an adapter or a config invalidates the task's build and runs: rebuild and delete `artifacts/runs/<task>`.
+Follow the [quick start](README.md#quick-start), then run `make lint test` from the repository root. This runs Ruff and the same data-free test selection as CI. Run `make test-all` with the dependencies and datasets for any integration or TFLite checks affected by the change. Dataset-dependent tests skip when their inputs are absent.
 
-## Adding a dataset
+Open an issue with the commit, environment, command, and a minimal reproduction. For benchmark differences, include the task, fold, seed, scenario, and expected and observed aggregate metrics. Keep credentials, restricted data, predictions, and model binaries out of issues and pull requests. For changes to a published benchmark, describe which comparisons change and how to reproduce them.
 
-A dataset gets a role first (train, external shift test, or confirmation set) and a task that uses it; decide both before writing code. New training sets enter as new tasks so earlier results stay reproducible (D25).
+## Change the pipeline
 
-1. **Adapter.** Write `src/mtmk/adapters/<name>.py` exposing `NAME`, `subjects()` and `samples(task, subject)`; optional `subject_label(task, subject)` for label-stratified folds and `split_of(subject)` for fixed splits. Register it with one line in `_MODULES` in `src/mtmk/adapters/__init__.py`. Assert units on real data (for accelerometers, `binning.check_g`), never impute, and document every dataset-specific rule in the module docstring.
-2. **Config.** Add an entry to `configs/datasets.json` (path, licence, checksum text, role, `expect` file-count globs that `mtmk check-data` verifies). Add the dataset to a task in `configs/tasks.json` (`datasets`, or `external`). If it uses units the registry does not know, add alt units to `configs/schema.json` and name them in the task's `units`. Declare new Python dependencies in `pyproject.toml`.
-3. **Data card.** Write `docs/datasets/<name>.md`: source and licence, what was downloaded and skipped, layout, time base, channel and label mapping, and coverage measured on the real files. State the licence limits (see D28 for restricted data).
-4. **Tests.** Add `tests/test_adapter_<name>.py` with unit tests on small fixtures written to `tmp_path` (no real data, no restricted values), plus one test marked `@pytest.mark.data` that runs on the real files and skips when `data/<name>` is absent.
-5. **Download.** Add a `download_<name>` function to `datasets/download_core.sh` (names use underscores for dashes; verify against the publisher checksum when there is one, write the `.verified` marker and a status line), or an extractor script in `datasets/` for sets that are reduced while downloading (`datasets/wearanize_extract.py`). PhysioNet sets go through `datasets/fetch_one.sh` and `datasets/physionet_queue.sh`. Keep `bash -n datasets/download_core.sh` passing.
-6. **Audit and inventory.** Add a row to the "Additions" table in `datasets/AUDIT.md` (role, what was fetched, checksum result) and a row to `datasets/MANIFEST.md` (role, URL, access, licence, size). Record any decision with its reason in `docs/DECISIONS.md`.
-7. **Check.** `.venv/bin/mtmk check-data` reads `ok` for the new entry, and `make lint test`, `ruff check .` and `ruff format --check .` pass. An adapter or config change invalidates the task's build and runs (workflow step 4).
+- Keep task settings, units, and input contracts in [configs](configs/). Adapters emit NaN for missing values. The pipeline derives the mask from them.
+- Fit preprocessing on training subjects and keep subjects disjoint across train, validation, test, and external sets. Check evaluation parity when changing preprocessing, splits, or scenario draws.
+- Build modified tasks in a separate checkout or move their processed inputs and affected run, model, and export caches aside before rerunning. Resume commands reuse completed files. See the [reproduction guide](docs/REPRODUCE.md).
+- Use Ruff, type public functions, and document signal-processing assumptions where the code applies them. Tests should use small local fixtures. Mark tests that use real dataset files with `@pytest.mark.data` and TFLite tests with `@pytest.mark.export`.
 
-## Style
+## Add a dataset
 
-Ruff (`pyproject.toml`), line length 120, type hints on public functions, docstrings that state the rule and its reason. Tests that need data carry `@pytest.mark.data`.
+1. Specify its role, target task, licence, and access requirements. For a change in training data, add a task so published comparisons remain reproducible. See [decision D25](docs/DECISIONS.md#d25-new-datasets-enter-as-new-tasks).
+2. Implement and register an adapter in [src/mtmk/adapters](src/mtmk/adapters/). Expose `NAME`, `subjects()`, and `samples(task, subject)`. Use `subject_label(task, subject)` or `split_of(subject)` when the protocol requires label-stratified folds or fixed splits. Check source units before conversion.
+3. Register the dataset, expected files, and task assignment in [configs](configs/). Add alternate units to the schema when needed. Declare added dependencies in [pyproject.toml](pyproject.toml).
+4. Add acquisition or reduction instructions in [datasets](datasets/). Verify publisher checksums when available, and document any subset or reduction. Record files, labels, coverage, and publishing restrictions in the [audit](datasets/AUDIT.md) and a [data card](docs/datasets/).
+5. Run `.venv/bin/mtmk check-data` and `make lint test`. Exercise the adapter against a small fixture and its real source data. Report the verified file counts and coverage as aggregates.

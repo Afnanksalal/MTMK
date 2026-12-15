@@ -1,5 +1,15 @@
 # BIDSleep (Apple Watch + Dreem headband) -> E1
 
+| At a glance | |
+|---|---|
+| Used for | E1multi, external shift test (never trained on) |
+| Access | Open (PhysioNet, no account) |
+| Licence | ODC-By 1.0 (`LICENSE.txt`) |
+| Download | `./datasets/download_core.sh bidsleep` (or `./datasets/physionet_queue.sh bidsleep`) |
+| On disk | 28 GB unpacked (6.4 GB project zip) |
+| Restrictions | Attribution. Cite the dataset page and the IEEE TBME paper below. Labels come from an EEG headband, not PSG. |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
 Adapter: `src/mtmk/adapters/bidsleep.py`. Dataset name `bidsleep`, root `data/bidsleep`.
 
 ## Status of this card
@@ -16,10 +26,10 @@ Downloaded and verified (761/761 files against the project's SHA256SUMS.txt, 28 
 - Participants: 47 healthy adults, 3-7 nights each (253 nights in the file list), Apple Watch Series 6
   worn on the wrist and a Dreem 2 headband.
 
-## To be downloaded
+## What was downloaded
 
 All 253 nights x {`hr.csv`, `labels.mat`, `motion.csv`} plus `README.md`, `LICENSE.txt` and
-`SHA256SUMS.txt` (761 files in the download list). Nothing skipped.
+`SHA256SUMS.txt` (761 files in the download list, all verified). Nothing skipped.
 
 ## Layout
 
@@ -71,7 +81,7 @@ Nights are read in numeric order. A night folder missing any of the three files 
 
 `long_enough`: at least 4 h of scored epochs (shared constant `MIN_NIGHT_H`). The three nights read
 all pass (Bidslab00/7: 665 scored epochs, 5.5 h; Bidslab00/6: 885, 7.4 h; Bidslab00/3: 993, 8.3 h).
-Number excluded over the full set: **not measured yet**.
+Number excluded over the full set: **none**. All 253 nights have at least 4 h of scored epochs (see Natural missingness).
 
 ## Natural missingness
 

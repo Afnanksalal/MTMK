@@ -1,13 +1,13 @@
 # More open data for MTMK: ECG/PPG, stress, wrist activity and sleep
 
-> Update 2026-12-13: this is the survey as written. The Nurse stress set it lists was dropped by the owner (D33); the other sets are tracked in `DATA_PLAN.md`.
+> Update 2026-12-13: this is the survey as written. The Nurse stress set it lists was dropped by the owner ([D33](../DECISIONS.md)); the other sets are tracked in [`DATA_PLAN.md`](DATA_PLAN.md). Access, licence and size facts are as checked on 2026-12-12 and were not re-checked later.
 
 Searched 2026-12-12. No data downloaded, no code changed. Constraint: public download with no data-use agreement (DUA) and no credentialing. Gated sets are listed separately at the end.
 
 ## How "verified" is defined
 
 - **VERIFIED**: I fetched the project page or the host's metadata API and read the licence, access mode, size, subjects, devices and labels from it. For PhysioNet I also confirmed the file index answers HTTP 200 without login.
-- **Zenodo caveat**: this host is blocked by Zenodo (HTTP 403 on its web and API). Zenodo records are VERIFIED through DataCite metadata and Zenodo's OAI-PMH feed (licence, access right, description). File sizes for Zenodo records are therefore not checked.
+- **Zenodo caveat**: Zenodo blocked the machine used for this survey (HTTP 403 on its web and API). Zenodo records are VERIFIED through DataCite metadata and Zenodo's OAI-PMH feed (licence, access right, description). File sizes for Zenodo records are therefore not checked.
 - **UNVERIFIED** marks a fact I could not read from the host (stated per row).
 - PhysioNet's catalogue (all 580 current projects) was filtered by keyword, then each shortlisted page was read. DataCite was used to search Zenodo, Figshare, Dryad, OSF, Mendeley, IEEE DataPort, Dataverse and UCI.
 
@@ -92,11 +92,11 @@ K-EmoCon, Emognition and CLUES are gated (below). No open Nurse-style or Affecti
 | [PAMAP2](https://archive.ics.uci.edu/dataset/231) | CC BY 4.0, open | 9 subjects, 3 IMUs (hand, chest, ankle) plus HR monitor | 18 activities | E2act: activity and rhr slots | VERIFIED |
 | [WISDM](https://archive.ics.uci.edu/dataset/507) / [HHAR](https://archive.ics.uci.edu/dataset/344) / [MHEALTH](https://archive.ics.uci.edu/dataset/319) | CC BY 4.0, open | 51 / 9 / 10 subjects; smartwatch 20 Hz accel; MHEALTH has wrist IMU and chest 2-lead ECG | 18 / 6 / 12 activities | E2act: activity slot only | VERIFIED |
 | [Accelerometry walk/climb/drive](https://physionet.org/content/accelerometry-walk-climb-drive/1.0.0/) | ODbL, open, 798 MB | 32 adults, ActiGraph GT3X+ on wrist, hip, ankles, 100 Hz | walk, stairs, drive, clap | E2act: activity slot only | VERIFIED |
-| [NHANES minute-level steps](https://physionet.org/content/minute-level-step-count-nhanes/1.0.3/) | CC0, open, 3.2 GB | 14,693 people; minute MIMS, counts, five step estimates, wear flags | Algorithm wear and sleep (not PSG) | Helps E3/E4, outside your list | VERIFIED |
+| [NHANES minute-level steps](https://physionet.org/content/minute-level-step-count-nhanes/1.0.3/) | CC0, open, 3.2 GB | 14,693 people; minute MIMS, counts, five step estimates, wear flags | Algorithm wear and sleep (not PSG) | Helps E3/E4, outside the requested list | VERIFIED |
 | [Depresjon](https://doi.org/10.5281/zenodo.1219549), [Psykose](https://osf.io/dgjzu/), [HYPERAKTIV](https://osf.io/3agwr/) | CC BY-NC 4.0 / CC BY-NC 4.0 (OSF `license.txt`) / CC BY 4.0; open | Depresjon: 23 patients and 32 controls; Actiwatch-type motor activity. Psykose: schizophrenia. HYPERAKTIV: ADHD | Diagnosis, MADRS | Labels are diagnoses, not sleep or activity; low | VERIFIED (counts for Psykose and HYPERAKTIV UNVERIFIED) |
 | [MMASH](https://physionet.org/content/mmash/1.0.0/) | ODbL, open, 25 MB | 22 men, 24 h, chest beat-to-beat HR and accelerometer | Sleep diary, cortisol, melatonin | Chest, not wrist; 22 subjects | VERIFIED |
 
-## Gated, not usable under your constraint
+## Gated, not usable under the project's constraint
 
 | Dataset | Gate |
 |---|---|
@@ -108,7 +108,7 @@ K-EmoCon, Emognition and CLUES are gated (below). No open Nurse-style or Affecti
 | CLUES | Zenodo sharing agreement |
 | GLOBEM, CovIdentify, mcPHASES, MIMIC-III-Ext-PPG, MIMIC-IV-ECG-Ext-ICD labels, NCH Sleep, CPS sleep | PhysioNet credentialed |
 | KURIAS-ECG, BigIdeasLab step/HR smartwatch, Hospital-activity Bosch, OpenOximetry | PhysioNet restricted |
-| UK Biobank | Excluded by you |
+| UK Biobank | Excluded by the project owner |
 
 ## Notes for adapter planning
 

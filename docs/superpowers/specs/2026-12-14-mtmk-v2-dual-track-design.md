@@ -1,7 +1,9 @@
 # MTMK v2 Dual-Track Upgrade Design (Approach C)
 
+> **Historical design (2026-12-14).** This spec was approved before any v2 code was written, in commit `2912d16`. It records intent, not results. Parameter counts, latencies and expected gains below are estimates made before implementation. What was built and measured is in [`RESULTS_V2.md`](../../RESULTS_V2.md), [`RESULTS_V2_TABLES.md`](../../RESULTS_V2_TABLES.md) and decision D35 in [`DECISIONS.md`](../../DECISIONS.md). For example, the exported edge models have 51,875 to 73,362 parameters. All v2 comparisons, including the ECG confirmation comparisons, are retrospective and exploratory. They are not pre-registered tests.
+
 **Date:** 2026-12-14  
-**Project:** MTMK (`/home/mr_goblin007a_gmail_com/research/mtmk`)  
+**Project:** MTMK (repository root)
 **Scope:** Full v2 model, preprocessing/cleaning, self-supervised pretraining, unconstrained teacher distillation, sequence post-processing, TFLite export, and side-by-side evaluation across all 12 tasks.
 
 ---
@@ -48,7 +50,7 @@ The goal of **MTMK v2 (Dual-Track, Approach C)** is to maximize deployable `<100
 
 1. **Approach A — Recipe + Distillation + HMM Post-Processing on Existing v1 TCN:** Fast and simple, but leaves ECG `stride=8` aliasing, `E2` dead dilations, unfiltered ECG baseline wander, and `[x, m]` bias shift unfixed. Rejected.
 2. **Approach B — `<100k` Edge Architecture + Self-Distillation + Post-Processing Only:** Fixes the backbone and adds distillation/HMM within `<100k` params, but lacks a stronger high-capacity teacher and cannot answer how much performance the `<100k` edge budget sacrifices relative to an unconstrained model.
-3. **Approach C (Selected) — Full Dual-Track (`MTMK-v2 <100k` Edge + `~450k` Unconstrained Teacher Ceiling + Cleaning/Preprocessing + Open-Pool Pretraining + Sequence Post-Processing):** Combines modality-appropriate in-graph signal cleaning, open-licence cross-cohort masked pretraining, an unconstrained `~450k` multi-scale teacher (`T-Unc`), privileged full-to-masked distillation into a `<100k` TFLite student (`V2-Distill`), and causal/forward-backward sequence post-processing (`V2-Causal`, `V2-Seq`). Selected by user request.
+3. **Approach C (Selected) — Full Dual-Track (`MTMK-v2 <100k` Edge + `~450k` Unconstrained Teacher Ceiling + Cleaning/Preprocessing + Open-Pool Pretraining + Sequence Post-Processing):** Combines modality-appropriate in-graph signal cleaning, open-licence cross-cohort masked pretraining, an unconstrained `~450k` multi-scale teacher (`T-Unc`), privileged full-to-masked distillation into a `<100k` TFLite student (`V2-Distill`), and causal/forward-backward sequence post-processing (`V2-Causal`, `V2-Seq`). Selected by the project owner.
 
 ---
 

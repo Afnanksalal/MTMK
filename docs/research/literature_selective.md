@@ -1,6 +1,8 @@
 # Selective classification beyond max-softmax: literature for CCD v2
 
-Scope: post-hoc and trained confidence scores, learning to defer, and failure prediction, read against our setting: causal TCNs under 100k parameters, simulated missingness, E2 validation sets of 76 to 139 windows with 3 to 10 percent errors, AURC on held-out subjects, paired subject bootstrap, Holm correction (`docs/RESULTS.md`, `docs/METHODS.md` sections 7 to 9).
+> **Historical review (2026-12-12).** This is one of four independent reviews written before CCD v2 was frozen (see [`CCD_V2_PLAN.md`](CCD_V2_PLAN.md)). The ranked designs in section 4 are proposals. Statements about "our" results refer to CCD v1. The method that was tested is in [`PREREGISTRATION_CCD2.md`](../PREREGISTRATION_CCD2.md) and its results are in [`RESULTS_CCD2.md`](../RESULTS_CCD2.md). Citations were not re-checked after this date.
+
+Scope: post-hoc and trained confidence scores, learning to defer, and failure prediction, read against our setting: causal TCNs under 100k parameters, simulated missingness, E2 validation sets of 76 to 139 windows with 3 to 10 percent errors, AURC on held-out subjects, paired subject bootstrap, Holm correction ([`docs/RESULTS.md`](../RESULTS.md), [`docs/METHODS.md`](../METHODS.md) sections 7 to 9).
 
 ## 0. Two facts that shape everything
 

@@ -1,5 +1,7 @@
 # Why CCD v1 lost and what to test next
 
+> **Historical review (2026-12-12).** This is one of four independent reviews written before CCD v2 was frozen (see [`CCD_V2_PLAN.md`](CCD_V2_PLAN.md)). Its numbers are development analyses of v1 validation data and v1 test folds that had already been scored. Its three specifications are proposals, not the method that was tested. The frozen method is in [`PREREGISTRATION_CCD2.md`](../PREREGISTRATION_CCD2.md) and the confirmation results are in [`RESULTS_CCD2.md`](../RESULTS_CCD2.md).
+
 CCD v1 improved its fit to validation windows but often ranked errors worse on other subjects. The small stress and activity tasks had very few independent validation subjects. Even on larger tasks, reordering predictions using coverage added little. Averaging probabilities across independently trained models has the clearest validation signal for improving the ranking. ECG freshness and lead-layout checks address inputs outside model C's training support.
 
 The validation analyses below replay saved C checkpoints. The **held-out diagnostics** use the already-scored v1 test folds to explain its behavior. They carry no new significance claims and are excluded from v2 model, threshold, and hyperparameter selection. The original comparison was 1 win, 6 losses, and 40 inconclusive results across 47 Holm-adjusted tests. [Original results](../RESULTS.md) · [Methods](../METHODS.md)

@@ -1,5 +1,15 @@
 # LifeSnaps (Fitbit Sense, free-living) data card
 
+| At a glance | |
+|---|---|
+| Used for | E4fit, training |
+| Access | Open (Zenodo) |
+| Licence | CC BY 4.0 |
+| Download | `./datasets/download_core.sh lifesnaps` |
+| On disk | 9.1 GB unpacked |
+| Restrictions | Attribution. Cite the Scientific Data paper and the Zenodo record. Building E4fit needs `pymongo` (declared in `pyproject.toml`). Anonymised, no diagnostic labels. |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
 Adapter: `src/mtmk/adapters/lifesnaps.py` (dataset name `lifesnaps`). Task: E4 variant `E4fit` (`configs/tasks.json`; alt units `steps_per_min`, `fitbit_hours` and `degC_rel` in `configs/schema.json`). Results: `docs/RESULTS.md` section 8.
 
 ## Source

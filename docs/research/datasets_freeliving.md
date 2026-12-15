@@ -1,6 +1,6 @@
 # Free-living wearable datasets
 
-> Update 2026-12-13: this is the survey as written. The Nurse stress set it lists was dropped by the owner (D33); the other sets are tracked in `DATA_PLAN.md`.
+> Update 2026-12-13: this is the survey as written. The Nurse stress set it lists was dropped by the owner ([D33](../DECISIONS.md)); the other sets are tracked in [`DATA_PLAN.md`](DATA_PLAN.md). LifeSnaps became the E4fit task; PMData, the KAIST watch set and the Kaggle Fitbit set are Tier 2 and not started.
 
 Checked 12 December 2026. No data files were downloaded. A set is **open** if the files can be fetched with no data-use agreement, no credentialing, and no emailed approval. A free account that is not a DUA (Kaggle, Dryad) is noted as such.
 
