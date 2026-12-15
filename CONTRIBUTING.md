@@ -12,6 +12,7 @@ Open an issue with the commit, environment, command, and a minimal reproduction.
 - Fit preprocessing on training subjects and keep subjects disjoint across train, validation, test, and external sets. Check evaluation parity when changing preprocessing, splits, or scenario draws.
 - Build modified tasks in a separate checkout or move their processed inputs and affected run, model, and export caches aside before rerunning. Resume commands reuse completed files. See the [reproduction guide](docs/REPRODUCE.md).
 - Use Ruff, type public functions, and document signal-processing assumptions where the code applies them. Tests should use small local fixtures. Mark tests that use real dataset files with `@pytest.mark.data` and TFLite tests with `@pytest.mark.export`.
+- On-device package code lives in [src/mtmk/moe](src/mtmk/moe/) (gates) and [src/mtmk/deploy](src/mtmk/deploy/) (bundle, runtime, ingest). Keep the Android slot map in sync with `health_connect_map.py` (`SYNC WITH` comments). Ship set defaults; research heads stay behind `--research` and out of `deploy-export` (D37/D38). See [DEPLOY.md](docs/DEPLOY.md).
 
 ## Add a dataset
 

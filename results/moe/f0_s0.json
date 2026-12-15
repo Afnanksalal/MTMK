@@ -1,0 +1,445 @@
+{
+  "fold": 0,
+  "seed": 0,
+  "research": false,
+  "groups": [
+    "sleep",
+    "state",
+    "trends",
+    "ecg"
+  ],
+  "tasks": {
+    "E1": {
+      "group": "sleep",
+      "expert_fold": 0,
+      "test_windows": 2318,
+      "scored_windows": 2318,
+      "scenarios": {
+        "full": {
+          "units": 2318,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6220880069025021,
+              "aurc": 0.27536958202365164
+            },
+            "rule": {
+              "acc": 0.6220880069025021,
+              "aurc": 0.27536958202365164
+            },
+            "uniform": {
+              "acc": 0.6220880069025021,
+              "aurc": 0.27536958202365164
+            },
+            "always_primary": {
+              "acc": 0.6220880069025021,
+              "aurc": 0.27536958202365164
+            }
+          }
+        },
+        "block": {
+          "units": 2318,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6009490940465919,
+              "aurc": 0.3114640318694348
+            },
+            "rule": {
+              "acc": 0.6009490940465919,
+              "aurc": 0.3114640318694348
+            },
+            "uniform": {
+              "acc": 0.6009490940465919,
+              "aurc": 0.3114640318694348
+            },
+            "always_primary": {
+              "acc": 0.6009490940465919,
+              "aurc": 0.3114640318694348
+            }
+          }
+        }
+      }
+    },
+    "E1eeg": {
+      "group": "sleep",
+      "expert_fold": 0,
+      "test_windows": 3148,
+      "scored_windows": 3148,
+      "scenarios": {
+        "full": {
+          "units": 3148,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            },
+            "rule": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            },
+            "uniform": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            },
+            "always_primary": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            }
+          }
+        },
+        "block": {
+          "units": 3148,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            },
+            "rule": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            },
+            "uniform": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            },
+            "always_primary": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            }
+          }
+        }
+      }
+    },
+    "E2": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 197,
+      "scored_windows": 197,
+      "scenarios": {
+        "full": {
+          "units": 197,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8274111675126904,
+              "aurc": 0.03887698772565964
+            },
+            "rule": {
+              "acc": 0.8274111675126904,
+              "aurc": 0.03887698772565964
+            },
+            "uniform": {
+              "acc": 0.8274111675126904,
+              "aurc": 0.03887698772565964
+            },
+            "always_primary": {
+              "acc": 0.8274111675126904,
+              "aurc": 0.03887698772565964
+            }
+          }
+        },
+        "block": {
+          "units": 197,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8020304568527918,
+              "aurc": 0.05418561163532518
+            },
+            "rule": {
+              "acc": 0.8020304568527918,
+              "aurc": 0.05418561163532518
+            },
+            "uniform": {
+              "acc": 0.8020304568527918,
+              "aurc": 0.05418561163532518
+            },
+            "always_primary": {
+              "acc": 0.8020304568527918,
+              "aurc": 0.05418561163532518
+            }
+          }
+        }
+      }
+    },
+    "E2act": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 229,
+      "scored_windows": 229,
+      "scenarios": {
+        "full": {
+          "units": 229,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.9388646288209607,
+          "methods": {
+            "learned": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            },
+            "rule": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            },
+            "uniform": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            },
+            "always_primary": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            }
+          }
+        },
+        "block": {
+          "units": 229,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.8078602620087336,
+          "methods": {
+            "learned": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            },
+            "rule": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            },
+            "uniform": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            },
+            "always_primary": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            }
+          }
+        }
+      }
+    },
+    "E2cap": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 1841,
+      "scored_windows": 1841,
+      "scenarios": {
+        "full": {
+          "units": 1841,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            },
+            "rule": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            },
+            "uniform": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            },
+            "always_primary": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            }
+          }
+        },
+        "block": {
+          "units": 1841,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            },
+            "rule": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            },
+            "uniform": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            },
+            "always_primary": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            }
+          }
+        }
+      }
+    },
+    "E4": {
+      "group": "trends",
+      "expert_fold": 0,
+      "test_windows": 1861,
+      "scored_windows": 1861,
+      "scenarios": {
+        "full": {
+          "units": 1861,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "mae": 0.14841477421415278,
+              "aurc": 0.1228900459157985
+            },
+            "rule": {
+              "mae": 0.14841477421415278,
+              "aurc": 0.1228900459157985
+            },
+            "uniform": {
+              "mae": 0.14841477421415278,
+              "aurc": 0.1228900459157985
+            },
+            "always_primary": {
+              "mae": 0.14841477421415278,
+              "aurc": 0.1228900459157985
+            }
+          }
+        },
+        "block": {
+          "units": 1861,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "mae": 0.15224972214770136,
+              "aurc": 0.12736890378745083
+            },
+            "rule": {
+              "mae": 0.15224972214770136,
+              "aurc": 0.12736890378745083
+            },
+            "uniform": {
+              "mae": 0.15224972214770136,
+              "aurc": 0.12736890378745083
+            },
+            "always_primary": {
+              "mae": 0.15224972214770136,
+              "aurc": 0.12736890378745083
+            }
+          }
+        }
+      }
+    },
+    "E4fit": {
+      "group": "trends",
+      "expert_fold": 0,
+      "test_windows": 781,
+      "scored_windows": 781,
+      "scenarios": {
+        "full": {
+          "units": 781,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.9193341869398207,
+          "methods": {
+            "learned": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            },
+            "rule": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            },
+            "uniform": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            },
+            "always_primary": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            }
+          }
+        },
+        "block": {
+          "units": 781,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.9078104993597952,
+          "methods": {
+            "learned": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            },
+            "rule": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            },
+            "uniform": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            },
+            "always_primary": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            }
+          }
+        }
+      }
+    },
+    "ECG12": {
+      "group": "ecg",
+      "expert_fold": 0,
+      "test_windows": 2158,
+      "scored_windows": 2158,
+      "scenarios": {
+        "full": {
+          "units": 2158,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            },
+            "rule": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            },
+            "uniform": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            },
+            "always_primary": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            }
+          }
+        },
+        "block": {
+          "units": 2158,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            },
+            "rule": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            },
+            "uniform": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            },
+            "always_primary": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            }
+          }
+        }
+      }
+    }
+  }
+}

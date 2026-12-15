@@ -24,7 +24,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-export = ["tensorflow-cpu>=2.16", "ai-edge-litert>=1.0"]
+export = [
+  "tensorflow-cpu>=2.16",
+  "ai-edge-litert>=1.0",
+  "onnx>=1.16",
+  "onnxruntime>=1.18",
+]
 plots = ["matplotlib>=3.8"]
 dev = ["pytest>=8", "ruff>=0.5", "matplotlib>=3.8"]
 

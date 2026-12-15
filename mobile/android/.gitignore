@@ -1,0 +1,11 @@
+.gradle/
+.idea/
+local.properties
+build/
+app/build/
+captures/
+*.iml
+# Keep exported model binaries local (D34/D37); synced via copy_assets.sh / syncDeployBundle
+app/src/main/assets/deploy/*.json
+app/src/main/assets/deploy/gates/
+app/src/main/assets/deploy/experts/

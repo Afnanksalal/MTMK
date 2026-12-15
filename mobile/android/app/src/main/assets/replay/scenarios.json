@@ -1,0 +1,224 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "restful_night",
+      "title": "Restful Overnight Sleep",
+      "subtitle": "High-coverage wearable + normal 12-lead ECG",
+      "badge": "FULL COVERAGE",
+      "description": "Overnight 10-hour wrist stream with low resting HR (56 bpm), strong HRV (RMSSD 68 ms), minimal movement, stable 7-day trend, and clean 12-lead sinus ECG.",
+      "sleep_hint": "deep",
+      "state_hint": "baseline",
+      "ecg_abnormal": false,
+      "windows": {
+        "E1": {
+          "input_name": "E1",
+          "steps": 120,
+          "n_channels": 8,
+          "slots": ["rhr", "rmssd", "sdnn", "activity", "movement_var", "skin_temp", "resp_proxy", "tod_sin"],
+          "channels": {
+            "rhr": { "baseline": 56.0, "amplitude": 3.5, "trend": -2.0, "cycles": 2.0 },
+            "rmssd": { "baseline": 68.0, "amplitude": 10.0, "trend": 6.0, "cycles": 1.5 },
+            "sdnn": { "baseline": 82.0, "amplitude": 12.0, "trend": 5.0, "cycles": 1.5 },
+            "activity": { "baseline": 0.004, "amplitude": 0.002, "cycles": 3.0 },
+            "movement_var": { "baseline": 0.00008, "amplitude": 0.00004, "cycles": 3.0 },
+            "resp_proxy": { "baseline": 13.8, "amplitude": 0.9, "cycles": 2.0 },
+            "tod_sin": { "baseline": 0.0, "amplitude": 0.95, "cycles": 0.42, "phase_rad": 0.5 }
+          }
+        },
+        "E2": {
+          "input_name": "E2",
+          "steps": 24,
+          "n_channels": 7,
+          "slots": ["rmssd", "rhr", "skin_temp", "spo2", "activity", "circadian", "sleep_duration"],
+          "channels": {
+            "rmssd": { "baseline": 69.0, "amplitude": 6.0, "cycles": 1.0 },
+            "rhr": { "baseline": 55.0, "amplitude": 2.5, "cycles": 1.0 },
+            "skin_temp": { "baseline": 33.4, "amplitude": 0.25, "cycles": 0.5 },
+            "activity": { "baseline": 0.005, "amplitude": 0.002, "cycles": 1.0 }
+          }
+        },
+        "E4fit": {
+          "input_name": "E4",
+          "steps": 168,
+          "n_channels": 6,
+          "slots": ["rmssd", "rhr", "sleep_duration", "skin_temp", "circadian", "activity"],
+          "channels": {
+            "rmssd": { "baseline": 58.0, "amplitude": 14.0, "trend": 4.0, "cycles": 7.0 },
+            "sleep_duration": { "baseline": 0.31, "amplitude": 0.30, "cycles": 7.0, "phase_rad": 1.2 },
+            "skin_temp": { "baseline": -0.15, "amplitude": 0.45, "cycles": 7.0 },
+            "circadian": { "baseline": 0.5, "amplitude": 0.5, "cycles": 7.0 },
+            "activity": { "baseline": 11.5, "amplitude": 10.5, "trend": 1.5, "cycles": 7.0, "phase_rad": -1.5 }
+          }
+        },
+        "ECG12": {
+          "input_name": "ECG12",
+          "steps": 1000,
+          "n_channels": 12,
+          "slots": ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"],
+          "ecg_pattern": { "heart_rate_bpm": 58.0, "abnormal": false, "active_leads": 12 }
+        }
+      }
+    },
+    {
+      "id": "high_stress_commute",
+      "title": "Elevated Stress & Active Day",
+      "subtitle": "Sympathetic activation on wrist stream",
+      "badge": "STRESS / ACTIVE",
+      "description": "Daytime 2-hour wrist window with elevated heart rate (94 bpm), suppressed HRV (RMSSD 19 ms), higher wrist acceleration, and active step cadence over the 7-day trend.",
+      "sleep_hint": "wake",
+      "state_hint": "stress",
+      "ecg_abnormal": false,
+      "windows": {
+        "E1": {
+          "input_name": "E1",
+          "steps": 120,
+          "n_channels": 8,
+          "slots": ["rhr", "rmssd", "sdnn", "activity", "movement_var", "skin_temp", "resp_proxy", "tod_sin"],
+          "channels": {
+            "rhr": { "baseline": 88.0, "amplitude": 9.0, "trend": 7.0, "cycles": 3.0 },
+            "rmssd": { "baseline": 22.0, "amplitude": 4.0, "trend": -4.0, "cycles": 2.0 },
+            "sdnn": { "baseline": 34.0, "amplitude": 6.0, "cycles": 2.0 },
+            "activity": { "baseline": 0.24, "amplitude": 0.14, "cycles": 5.0 },
+            "movement_var": { "baseline": 0.09, "amplitude": 0.05, "cycles": 4.0 },
+            "resp_proxy": { "baseline": 18.5, "amplitude": 1.8, "cycles": 3.0 },
+            "tod_sin": { "baseline": 0.0, "amplitude": 0.9, "cycles": 0.42, "phase_rad": 2.4 }
+          }
+        },
+        "E2": {
+          "input_name": "E2",
+          "steps": 24,
+          "n_channels": 7,
+          "slots": ["rmssd", "rhr", "skin_temp", "spo2", "activity", "circadian", "sleep_duration"],
+          "channels": {
+            "rmssd": { "baseline": 19.0, "amplitude": 3.0, "trend": -2.5, "cycles": 1.5 },
+            "rhr": { "baseline": 94.0, "amplitude": 6.0, "trend": 5.0, "cycles": 2.0 },
+            "skin_temp": { "baseline": 31.8, "amplitude": 0.4, "trend": -0.5, "cycles": 1.0 },
+            "activity": { "baseline": 0.19, "amplitude": 0.09, "cycles": 2.5 }
+          }
+        },
+        "E4fit": {
+          "input_name": "E4",
+          "steps": 168,
+          "n_channels": 6,
+          "slots": ["rmssd", "rhr", "sleep_duration", "skin_temp", "circadian", "activity"],
+          "channels": {
+            "rmssd": { "baseline": 31.0, "amplitude": 9.0, "trend": -6.0, "cycles": 7.0 },
+            "sleep_duration": { "baseline": 0.24, "amplitude": 0.23, "cycles": 7.0, "phase_rad": 1.2 },
+            "skin_temp": { "baseline": 0.42, "amplitude": 0.55, "trend": 0.2, "cycles": 7.0 },
+            "circadian": { "baseline": 0.5, "amplitude": 0.5, "cycles": 7.0 },
+            "activity": { "baseline": 18.2, "amplitude": 14.0, "trend": 3.5, "cycles": 7.0, "phase_rad": -1.5 }
+          }
+        },
+        "ECG12": {
+          "input_name": "ECG12",
+          "steps": 1000,
+          "n_channels": 12,
+          "slots": ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"],
+          "ecg_pattern": { "heart_rate_bpm": 92.0, "abnormal": false, "active_leads": 12 }
+        }
+      }
+    },
+    {
+      "id": "abnormal_ecg_partial_wearable",
+      "title": "Abnormal ECG + Partial Wearable",
+      "subtitle": "Irregular QRS/ST shift & missing wrist channels",
+      "badge": "ECG ALERT",
+      "description": "Demonstrates abnormal 12-lead ECG morphology (irregular RR, widened QRS, inverted T) alongside partial limb-lead / wrist channel dropouts so MoE routes cleanly with explicit missingness masks.",
+      "sleep_hint": "rem",
+      "state_hint": "stress",
+      "ecg_abnormal": true,
+      "windows": {
+        "E1": {
+          "input_name": "E1",
+          "steps": 120,
+          "n_channels": 8,
+          "slots": ["rhr", "rmssd", "sdnn", "activity", "movement_var", "skin_temp", "resp_proxy", "tod_sin"],
+          "channels": {
+            "rhr": { "baseline": 68.0, "amplitude": 5.0, "cycles": 2.0, "observed_frac": 0.72 },
+            "rmssd": { "baseline": 44.0, "amplitude": 9.0, "cycles": 2.0, "observed_frac": 0.55 },
+            "activity": { "baseline": 0.015, "amplitude": 0.01, "cycles": 3.0, "observed_frac": 0.85 },
+            "tod_sin": { "baseline": 0.0, "amplitude": 0.9, "cycles": 0.42, "phase_rad": 1.1 }
+          }
+        },
+        "E2": {
+          "input_name": "E2",
+          "steps": 24,
+          "n_channels": 7,
+          "slots": ["rmssd", "rhr", "skin_temp", "spo2", "activity", "circadian", "sleep_duration"],
+          "channels": {
+            "rmssd": { "baseline": 26.0, "amplitude": 4.0, "cycles": 1.0, "observed_frac": 0.65 },
+            "rhr": { "baseline": 86.0, "amplitude": 5.0, "cycles": 1.5, "observed_frac": 0.80 }
+          }
+        },
+        "E4fit": {
+          "input_name": "E4",
+          "steps": 168,
+          "n_channels": 6,
+          "slots": ["rmssd", "rhr", "sleep_duration", "skin_temp", "circadian", "activity"],
+          "channels": {
+            "rmssd": { "baseline": 41.0, "amplitude": 11.0, "cycles": 7.0, "observed_frac": 0.70 },
+            "sleep_duration": { "baseline": 0.28, "amplitude": 0.25, "cycles": 7.0, "phase_rad": 1.2 },
+            "circadian": { "baseline": 0.5, "amplitude": 0.5, "cycles": 7.0 },
+            "activity": { "baseline": 9.0, "amplitude": 7.0, "cycles": 7.0, "observed_frac": 0.75 }
+          }
+        },
+        "ECG12": {
+          "input_name": "ECG12",
+          "steps": 1000,
+          "n_channels": 12,
+          "slots": ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"],
+          "ecg_pattern": { "heart_rate_bpm": 104.0, "abnormal": true, "active_leads": 10 }
+        }
+      }
+    },
+    {
+      "id": "sensor_dropout_deferral",
+      "title": "Heavy Sensor Dropout (Deferral)",
+      "subtitle": "Block & channel loss triggers deferral flag",
+      "badge": "DEFERRAL",
+      "description": "Simulates a loose wrist strap and intermittent lead contact (tail block dropout + sparse channels). Coverage-conditioned deferral scores drop below threshold so the app flags results as DEFERRED.",
+      "sleep_hint": "light",
+      "state_hint": "baseline",
+      "ecg_abnormal": false,
+      "windows": {
+        "E1": {
+          "input_name": "E1",
+          "steps": 120,
+          "n_channels": 8,
+          "slots": ["rhr", "rmssd", "sdnn", "activity", "movement_var", "skin_temp", "resp_proxy", "tod_sin"],
+          "channels": {
+            "rhr": { "baseline": 65.0, "amplitude": 4.0, "observed_frac": 0.25, "dropout_start": 0.55, "dropout_end": 1.0 },
+            "activity": { "baseline": 0.02, "amplitude": 0.01, "observed_frac": 0.30, "dropout_start": 0.60, "dropout_end": 1.0 }
+          }
+        },
+        "E2": {
+          "input_name": "E2",
+          "steps": 24,
+          "n_channels": 7,
+          "slots": ["rmssd", "rhr", "skin_temp", "spo2", "activity", "circadian", "sleep_duration"],
+          "channels": {
+            "rhr": { "baseline": 74.0, "amplitude": 3.0, "observed_frac": 0.25, "dropout_start": 0.50, "dropout_end": 1.0 }
+          }
+        },
+        "E4fit": {
+          "input_name": "E4",
+          "steps": 168,
+          "n_channels": 6,
+          "slots": ["rmssd", "rhr", "sleep_duration", "skin_temp", "circadian", "activity"],
+          "channels": {
+            "activity": { "baseline": 7.5, "amplitude": 4.0, "observed_frac": 0.20, "dropout_start": 0.65, "dropout_end": 1.0 },
+            "circadian": { "baseline": 0.5, "amplitude": 0.5, "cycles": 7.0, "observed_frac": 0.30, "dropout_start": 0.65, "dropout_end": 1.0 }
+          }
+        },
+        "ECG12": {
+          "input_name": "ECG12",
+          "steps": 1000,
+          "n_channels": 12,
+          "slots": ["I", "II", "III", "AVR", "AVL", "AVF", "V1", "V2", "V3", "V4", "V5", "V6"],
+          "ecg_pattern": { "heart_rate_bpm": 70.0, "abnormal": false, "active_leads": 2, "dropout_tail_frac": 0.65 }
+        }
+      }
+    }
+  ]
+}

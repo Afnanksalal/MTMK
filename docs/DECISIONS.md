@@ -119,3 +119,23 @@ targets. Single-seed tasks retain their original seed schedule. The v2
 pipeline writes to `artifacts/*_v2` and `results/v2`, and the two ECG
 confirmation comparisons are retrospective. D28 and D34 govern DREAMT-derived
 outputs.
+
+## 2026-12-15
+
+### D36. MoE package follow-up
+The grouped-inference follow-up named in REPRODUCE.md becomes one MoE package (docs/MOE.md). Each group gets a tiny gate over frozen V2-Distill experts, so no second model is trained and the edge budget of D2 holds. All groups, including the research tasks E1multi, E2multi, E3 and ECG1, sit in the same package. They share one registry and one CLI (`mtmk moe-train`, `mtmk moe-eval`). D28 and D34 still govern outputs derived from DREAMT.
+
+### D37. Product is the on-device package, not a benchmark
+MTMK is the deployable edge pipeline: wearable streams → contract windows and masks → MoE gates → frozen V2-Distill TFLite specialists → predictions (and optional deferral). Study tables and CCD history stay as training/validation evidence; they are not the product identity. The ship set is the shortlist in REPRODUCE.md (sleep E1/E1eeg, state E2/E2act/E2cap, trends E4/E4fit, ECG ECG12). E1multi, E2multi, E3, and ECG1 stay offline research heads under D28/D34. Ingest, deploy-export/predict, and the Android LiteRT host are specified in D38 and docs/DEPLOY.md.
+
+### D38. Deploy bundle format, Android-first host, Health Connect ingest
+The product ships as one versioned bundle per fold and seed at `artifacts/deploy/f{fold}_s{seed}/` (git-ignored, like all model binaries under D34). The layout is `manifest.json`, `labels.json`, `gates/` and `experts/<task>/`. Full detail is in [DEPLOY.md](DEPLOY.md).
+
+- **Manifest.** `manifest.json` lists the bundle and contract versions, the ship tasks, the group order and membership, the input order and a SHA-256 for every file. Each specialist keeps its own `contract.json` (shape, slots, units, step or sampling rate, scaler, outputs). A host refuses a bundle whose versions or hashes do not match.
+- **Gates.** Each gate is exported twice, as TFLite (the on-device format) and ONNX (a reference for parity checks and non-LiteRT hosts). Gates are a few hundred parameters in total and read only mask-derived features, so they need no value scaling.
+- **Specialists.** Experts are the frozen V2-Distill TFLite students from `artifacts/deploy_v2/`, copied unchanged with their `contract.json`. `labels.json` holds class names per task and the regression output names.
+- **Android-first.** The first host is an Android app that runs the bundle with LiteRT (the TFLite runtime). iOS and desktop hosts are out of scope until the Android path is validated on a real device.
+- **Health Connect ingest.** The app reads wearable data through Android Health Connect and converts it into contract windows and masks on the phone. Raw Health Connect records stay on the device. Unit mismatches against the contract mask the slot out instead of rescaling it silently.
+- **Ship set.** E1, E1eeg, E2, E2act, E2cap, E4, E4fit and ECG12, in the groups sleep, state, trends and ecg. All groups are hard-routed. The canonical list is `SHIP_TASKS` in `mtmk.moe.groups`.
+- **Research heads excluded.** E1multi, E2multi, E3 and ECG1 are not exported to a bundle. D28 and D34 continue to govern DREAMT-derived models. A research build must opt in explicitly and never writes to `artifacts/deploy/`.
+- **Parity gate.** A bundle is valid only if the TFLite experts and gates match their PyTorch references within the tolerances in REPRODUCE.md. The Android runtime must reproduce the Python `deploy-predict` output on the same inputs.

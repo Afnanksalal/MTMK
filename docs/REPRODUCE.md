@@ -76,15 +76,27 @@ Export parity uses a 2e-6 absolute tolerance for classification and a 2e-5 absol
 
 Keep model binaries, checkpoints, dataset values, and row-level predictions local, including restricted DREAMT derivatives. The [decision log](DECISIONS.md#d34-all-models-exported-e1multi-stays-local) and [data card](datasets/dreamt.md) describe the project policy.
 
-## Candidate models for deployment evaluation
+## Deploy shortlist (on-device package)
 
-The benchmark evaluates each task independently. A grouped inference system and learned expert weighting remain follow-up experiments. The initial shortlist for those experiments is:
+MTMK’s product is the [MoE package](MOE.md) over frozen V2-Distill TFLite specialists (D37), shipped as a verified bundle under `artifacts/deploy/` (D38). Full host path: [DEPLOY.md](DEPLOY.md) and [mobile/android/README.md](../mobile/android/README.md).
 
-| Group | Candidates | Target |
+```bash
+uv pip install --python .venv/bin/python -e ".[dev,export]"
+.venv/bin/mtmk moe-train --fold 0 --seed 0
+.venv/bin/mtmk moe-eval --fold 0 --seed 0
+.venv/bin/mtmk deploy-export --fold 0 --seed 0     # artifacts/deploy/f0_s0/
+.venv/bin/mtmk deploy-predict --synthetic
+.venv/bin/mtmk deploy-predict --ecg path/to/ecg.npy
+./mobile/android/scripts/copy_assets.sh
+```
+
+Ship set (default catalog; use `--research` only for offline research heads):
+
+| Group | Specialists | Target |
 |---|---|---|
-| Sleep | E1, E1eeg | Sleep stages from wearable and PSG inputs, respectively |
-| State and activity | E2, E2act, E2cap | Lab stress, dynamic versus static activity, and four-class free-living behaviour |
-| Personal trends | E4, E4fit | Next-day forecasts in their respective signal units |
+| Sleep | E1, E1eeg | Sleep stages from wearable and PSG inputs |
+| State and activity | E2, E2act, E2cap | Lab stress, dynamic vs static, four-class free-living behaviour — pin `task=` |
+| Personal trends | E4, E4fit | Next-day forecasts in NHANES vs Fitbit/phone units |
 | ECG | ECG12 | Normal-versus-abnormal ECG research label |
 
-E1multi and E2multi support matched pooling comparisons. E3 and ECG1 remain research comparisons given their current baseline gains and class-balanced performance. See the [v1](RESULTS.md) and [v2](RESULTS_V2.md) reports.
+E1multi, E2multi, E3 and ECG1 are not exported to a deploy bundle. See the [v1](RESULTS.md) and [v2](RESULTS_V2.md) reports.

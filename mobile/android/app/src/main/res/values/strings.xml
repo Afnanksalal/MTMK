@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">MTMK On-Device</string>
+    <string name="health_permissions_rationale">MTMK reads heart rate, HRV (RMSSD), steps, SpO2, skin temperature, sleep sessions, and respiratory rate locally on-device to construct contract windows for sleep staging, stress/activity classification, and 7-day trend forecasting. No health data leaves your device.</string>
+</resources>
