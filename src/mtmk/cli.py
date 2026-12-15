@@ -249,6 +249,81 @@ def cmd_v2_all(args) -> int:
     return 0
 
 
+def _moe_groups(names: list[str], research: bool = False) -> list[str]:
+    from .moe.groups import group_names
+
+    known = group_names(research)
+    if not names:
+        return known
+    bad = [n for n in names if n not in known]
+    if bad:
+        raise SystemExit(f"unknown MoE group(s) {bad}; known: {known}")
+    return names
+
+
+def _moe_call(module: str, args) -> int:
+    """Import ``mtmk.moe.<module>`` lazily and call its ``run(groups, folds, seeds, research)``."""
+    import importlib
+
+    groups = _moe_groups(args.groups, args.research)
+    try:
+        mod = importlib.import_module(f"mtmk.moe.{module}")
+    except ModuleNotFoundError as exc:
+        if exc.name != f"mtmk.moe.{module}":
+            raise
+        raise SystemExit(
+            f"mtmk moe-{module}: module mtmk.moe.{module} is not implemented yet (see docs/MOE.md)"
+        ) from None
+    if not callable(getattr(mod, "run", None)):
+        raise SystemExit(f"mtmk.moe.{module} must define run(groups, folds, seeds) (see docs/MOE.md)")
+    out = mod.run(groups=groups, folds=args.fold or None, seeds=args.seed or None, research=args.research)
+    if out is not None:
+        print(json.dumps(out, indent=1, default=str))
+    return 0
+
+
+def cmd_moe_train(args) -> int:
+    return _moe_call("train", args)
+
+
+def cmd_moe_eval(args) -> int:
+    return _moe_call("eval", args)
+
+
+def cmd_deploy_export(args) -> int:
+    from .deploy import export_gates
+
+    print(export_gates(args.fold, args.seed))
+    return 0
+
+
+def cmd_deploy_predict(args) -> int:
+    from .deploy import DeployRuntime
+
+    runtime = DeployRuntime(args.bundle, fold=args.fold, seed=args.seed)
+    source = "ECG12" if args.ecg else args.processed or args.task or "E1"
+    if source not in runtime.contracts:
+        raise SystemExit(f"unknown ship task {source!r}; choose from {list(runtime.contracts)}")
+    if args.ecg:
+        from .deploy.ingest import EcgFileAdapter
+
+        pair = EcgFileAdapter().load(args.ecg).tensors()
+    else:
+        from .deploy.ingest import ReplayAdapter
+
+        replay = ReplayAdapter(
+            source,
+            synthetic=args.processed is None,
+            indices=[args.index] if args.processed else None,
+            limit=1,
+            seed=args.seed,
+        )
+        pair = replay.window(0).tensors()
+    window = {runtime.buffer_keys[source]: pair}
+    print(json.dumps(runtime.predict_window(window, task=args.task), indent=2, allow_nan=False))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="mtmk", description=__doc__)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -290,6 +365,36 @@ def main(argv: list[str] | None = None) -> int:
                 help="recompute only the primary CCD - C test in existing results",
             )
         sp.set_defaults(fn=fn)
+    for name, fn, help_ in (
+        ("moe-train", cmd_moe_train, "MoE package: train the tiny gates over frozen V2-Distill experts"),
+        ("moe-eval", cmd_moe_eval, "MoE package: evaluate the gated package against its experts"),
+    ):
+        sp = sub.add_parser(name, help=help_)
+        sp.add_argument("groups", nargs="*", help="MoE group names (default: all ship groups)")
+        sp.add_argument(
+            "--research",
+            action="store_true",
+            help="full research package (E1multi soft set, E2multi, ECG1, E3) under moe/research/",
+        )
+        sp.add_argument("--fold", type=int, action="append", help="fold index; repeatable (default: all folds)")
+        sp.add_argument("--seed", type=int, action="append", help="seed; repeatable (default: configured seeds)")
+        sp.set_defaults(fn=fn)
+    for name, fn, help_ in (
+        ("deploy-export", cmd_deploy_export, "export and verify the ship-only MoE bundle"),
+        ("deploy-predict", cmd_deploy_predict, "run one window through a deployed bundle (default: synthetic E1)"),
+    ):
+        sp = sub.add_parser(name, help=help_)
+        sp.add_argument("--fold", type=int, default=0)
+        sp.add_argument("--seed", type=int, default=0)
+        sp.set_defaults(fn=fn)
+        if name == "deploy-predict":
+            sp.add_argument("--bundle", help="bundle directory (overrides fold and seed)")
+            sp.add_argument("--task", help="pin one compatible specialist")
+            sp.add_argument("--index", type=int, default=0, help="processed sample index")
+            source = sp.add_mutually_exclusive_group()
+            source.add_argument("--processed", metavar="TASK", help="replay one processed task window")
+            source.add_argument("--ecg", help="100 Hz ECG12 .npy file, shape [1000,12]")
+            source.add_argument("--synthetic", action="store_true", help="use a deterministic synthetic window")
     args = p.parse_args(argv)
     log.setup(logging.DEBUG if args.verbose else logging.INFO)
     return int(args.fn(args) or 0)

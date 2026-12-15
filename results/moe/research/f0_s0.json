@@ -1,0 +1,661 @@
+{
+  "fold": 0,
+  "seed": 0,
+  "groups": [
+    "sleep",
+    "state",
+    "trends",
+    "ecg",
+    "metabolic"
+  ],
+  "tasks": {
+    "E1": {
+      "group": "sleep",
+      "expert_fold": 0,
+      "test_windows": 2318,
+      "scored_windows": 618,
+      "scenarios": {
+        "full": {
+          "units": 618,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6116504854368932,
+              "aurc": 0.2705989419787903
+            },
+            "rule": {
+              "acc": 0.6084142394822006,
+              "aurc": 0.2740305815441776
+            },
+            "uniform": {
+              "acc": 0.6148867313915858,
+              "aurc": 0.2720002097451136
+            },
+            "always_primary": {
+              "acc": 0.610032362459547,
+              "aurc": 0.2971822158293826
+            }
+          }
+        },
+        "block": {
+          "units": 618,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.5970873786407767,
+              "aurc": 0.3005122043298486
+            },
+            "rule": {
+              "acc": 0.5889967637540453,
+              "aurc": 0.31507639322418013
+            },
+            "uniform": {
+              "acc": 0.598705501618123,
+              "aurc": 0.3059706646874306
+            },
+            "always_primary": {
+              "acc": 0.587378640776699,
+              "aurc": 0.3384206010333984
+            }
+          }
+        }
+      }
+    },
+    "E1multi": {
+      "group": "sleep",
+      "expert_fold": 0,
+      "test_windows": 5013,
+      "scored_windows": 3433,
+      "scenarios": {
+        "full": {
+          "units": 3433,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6565685988930965,
+              "aurc": 0.23163051333052145
+            },
+            "rule": {
+              "acc": 0.6446256918147393,
+              "aurc": 0.302528345735512
+            },
+            "uniform": {
+              "acc": 0.6411302068161957,
+              "aurc": 0.2556135177152285
+            },
+            "always_primary": {
+              "acc": 0.6280221380716575,
+              "aurc": 0.329993325849585
+            }
+          }
+        },
+        "block": {
+          "units": 3433,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6542382755607341,
+              "aurc": 0.2480586993286173
+            },
+            "rule": {
+              "acc": 0.6454995630643752,
+              "aurc": 0.2721545775614549
+            },
+            "uniform": {
+              "acc": 0.6510340809787358,
+              "aurc": 0.27081109955581933
+            },
+            "always_primary": {
+              "acc": 0.5904456743373143,
+              "aurc": 0.3711154823613569
+            }
+          }
+        }
+      }
+    },
+    "E1eeg": {
+      "group": "sleep",
+      "expert_fold": 0,
+      "test_windows": 3148,
+      "scored_windows": 3148,
+      "scenarios": {
+        "full": {
+          "units": 3148,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            },
+            "rule": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            },
+            "uniform": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            },
+            "always_primary": {
+              "acc": 0.8132147395171537,
+              "aurc": 0.06372858815677537
+            }
+          }
+        },
+        "block": {
+          "units": 3148,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            },
+            "rule": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            },
+            "uniform": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            },
+            "always_primary": {
+              "acc": 0.7804955527318933,
+              "aurc": 0.08843253015651363
+            }
+          }
+        }
+      }
+    },
+    "E2": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 197,
+      "scored_windows": 141,
+      "scenarios": {
+        "full": {
+          "units": 141,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8085106382978724,
+              "aurc": 0.04398044234989922
+            },
+            "rule": {
+              "acc": 0.8085106382978724,
+              "aurc": 0.04398044234989922
+            },
+            "uniform": {
+              "acc": 0.8085106382978724,
+              "aurc": 0.04398044234989922
+            },
+            "always_primary": {
+              "acc": 0.8085106382978724,
+              "aurc": 0.04398044234989922
+            }
+          }
+        },
+        "block": {
+          "units": 141,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.0,
+          "methods": {
+            "learned": {
+              "acc": 0.7659574468085106,
+              "aurc": 0.0759337869429606
+            },
+            "rule": {
+              "acc": 0.7659574468085106,
+              "aurc": 0.0759337869429606
+            },
+            "uniform": {
+              "acc": 0.7659574468085106,
+              "aurc": 0.0759337869429606
+            },
+            "always_primary": {
+              "acc": 0.7659574468085106,
+              "aurc": 0.0759337869429606
+            }
+          }
+        }
+      }
+    },
+    "E2multi": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 337,
+      "scored_windows": 310,
+      "scenarios": {
+        "full": {
+          "units": 310,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.0,
+          "methods": {
+            "learned": {
+              "acc": 0.7709677419354839,
+              "aurc": 0.1399535068189474
+            },
+            "rule": {
+              "acc": 0.7709677419354839,
+              "aurc": 0.1399535068189474
+            },
+            "uniform": {
+              "acc": 0.7709677419354839,
+              "aurc": 0.1399535068189474
+            },
+            "always_primary": {
+              "acc": 0.7709677419354839,
+              "aurc": 0.1399535068189474
+            }
+          }
+        },
+        "block": {
+          "units": 310,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6741935483870968,
+              "aurc": 0.18857235693391936
+            },
+            "rule": {
+              "acc": 0.6741935483870968,
+              "aurc": 0.18857235693391936
+            },
+            "uniform": {
+              "acc": 0.6741935483870968,
+              "aurc": 0.18857235693391936
+            },
+            "always_primary": {
+              "acc": 0.6741935483870968,
+              "aurc": 0.18857235693391936
+            }
+          }
+        }
+      }
+    },
+    "E2act": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 229,
+      "scored_windows": 229,
+      "scenarios": {
+        "full": {
+          "units": 229,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.8864628820960698,
+          "methods": {
+            "learned": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            },
+            "rule": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            },
+            "uniform": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            },
+            "always_primary": {
+              "acc": 0.9912663755458515,
+              "aurc": 0.00011500270473093518
+            }
+          }
+        },
+        "block": {
+          "units": 229,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.7816593886462883,
+          "methods": {
+            "learned": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            },
+            "rule": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            },
+            "uniform": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            },
+            "always_primary": {
+              "acc": 0.9694323144104804,
+              "aurc": 0.0020547723462760645
+            }
+          }
+        }
+      }
+    },
+    "E2cap": {
+      "group": "state",
+      "expert_fold": 0,
+      "test_windows": 1841,
+      "scored_windows": 1841,
+      "scenarios": {
+        "full": {
+          "units": 1841,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            },
+            "rule": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            },
+            "uniform": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            },
+            "always_primary": {
+              "acc": 0.8582292232482347,
+              "aurc": 0.039357117162637394
+            }
+          }
+        },
+        "block": {
+          "units": 1841,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            },
+            "rule": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            },
+            "uniform": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            },
+            "always_primary": {
+              "acc": 0.8430200977729495,
+              "aurc": 0.04749621704274968
+            }
+          }
+        }
+      }
+    },
+    "E4": {
+      "group": "trends",
+      "expert_fold": 0,
+      "test_windows": 1861,
+      "scored_windows": 1653,
+      "scenarios": {
+        "full": {
+          "units": 1653,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "mae": 0.1482885875838781,
+              "aurc": 0.12256476360804953
+            },
+            "rule": {
+              "mae": 0.1482885875838781,
+              "aurc": 0.12256476360804953
+            },
+            "uniform": {
+              "mae": 0.1482885875838781,
+              "aurc": 0.12256476360804953
+            },
+            "always_primary": {
+              "mae": 0.1482885875838781,
+              "aurc": 0.12256476360804953
+            }
+          }
+        },
+        "block": {
+          "units": 1653,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "mae": 0.15190257352614966,
+              "aurc": 0.1260992222888664
+            },
+            "rule": {
+              "mae": 0.15190257352614966,
+              "aurc": 0.1260992222888664
+            },
+            "uniform": {
+              "mae": 0.15190257352614966,
+              "aurc": 0.1260992222888664
+            },
+            "always_primary": {
+              "mae": 0.15190257352614966,
+              "aurc": 0.1260992222888664
+            }
+          }
+        }
+      }
+    },
+    "E4fit": {
+      "group": "trends",
+      "expert_fold": 0,
+      "test_windows": 781,
+      "scored_windows": 781,
+      "scenarios": {
+        "full": {
+          "units": 781,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.9334186939820742,
+          "methods": {
+            "learned": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            },
+            "rule": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            },
+            "uniform": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            },
+            "always_primary": {
+              "mae": 0.22505230773346838,
+              "aurc": 0.19149452168194983
+            }
+          }
+        },
+        "block": {
+          "units": 781,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 0.8783610755441741,
+          "methods": {
+            "learned": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            },
+            "rule": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            },
+            "uniform": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            },
+            "always_primary": {
+              "mae": 0.23271826764914547,
+              "aurc": 0.20499813828687066
+            }
+          }
+        }
+      }
+    },
+    "ECG12": {
+      "group": "ecg",
+      "expert_fold": 0,
+      "test_windows": 2158,
+      "scored_windows": 2158,
+      "scenarios": {
+        "full": {
+          "units": 2158,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            },
+            "rule": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            },
+            "uniform": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            },
+            "always_primary": {
+              "acc": 0.8586654309545876,
+              "aurc": 0.04098051826896433
+            }
+          }
+        },
+        "block": {
+          "units": 2158,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            },
+            "rule": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            },
+            "uniform": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            },
+            "always_primary": {
+              "acc": 0.8554216867469879,
+              "aurc": 0.040963620017221106
+            }
+          }
+        }
+      }
+    },
+    "ECG1": {
+      "group": "ecg",
+      "expert_fold": 0,
+      "test_windows": 7181,
+      "scored_windows": 7181,
+      "scenarios": {
+        "full": {
+          "units": 1706,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.7520515826494725,
+              "aurc": 0.09837245652852598
+            },
+            "rule": {
+              "acc": 0.7520515826494725,
+              "aurc": 0.09837245652852598
+            },
+            "uniform": {
+              "acc": 0.7520515826494725,
+              "aurc": 0.09837245652852598
+            },
+            "always_primary": {
+              "acc": 0.7520515826494725,
+              "aurc": 0.09837245652852598
+            }
+          }
+        },
+        "block": {
+          "units": 1706,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.7338804220398594,
+              "aurc": 0.11516267799709094
+            },
+            "rule": {
+              "acc": 0.7338804220398594,
+              "aurc": 0.11516267799709094
+            },
+            "uniform": {
+              "acc": 0.7338804220398594,
+              "aurc": 0.11516267799709094
+            },
+            "always_primary": {
+              "acc": 0.7338804220398594,
+              "aurc": 0.11516267799709094
+            }
+          }
+        }
+      }
+    },
+    "E3": {
+      "group": "metabolic",
+      "expert_fold": 0,
+      "test_windows": 1919,
+      "scored_windows": 1690,
+      "scenarios": {
+        "full": {
+          "units": 1690,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6396449704142012,
+              "aurc": 0.2861434684578516
+            },
+            "rule": {
+              "acc": 0.6396449704142012,
+              "aurc": 0.2861434684578516
+            },
+            "uniform": {
+              "acc": 0.6396449704142012,
+              "aurc": 0.2861434684578516
+            },
+            "always_primary": {
+              "acc": 0.6396449704142012,
+              "aurc": 0.2861434684578516
+            }
+          }
+        },
+        "block": {
+          "units": 1690,
+          "raw_group_acc": 1.0,
+          "raw_cluster_acc": 1.0,
+          "methods": {
+            "learned": {
+              "acc": 0.6355029585798817,
+              "aurc": 0.2980939984557772
+            },
+            "rule": {
+              "acc": 0.6355029585798817,
+              "aurc": 0.2980939984557772
+            },
+            "uniform": {
+              "acc": 0.6355029585798817,
+              "aurc": 0.2980939984557772
+            },
+            "always_primary": {
+              "acc": 0.6355029585798817,
+              "aurc": 0.2980939984557772
+            }
+          }
+        }
+      }
+    }
+  }
+}

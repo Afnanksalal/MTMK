@@ -16,6 +16,7 @@ EXPORT = ARTIFACTS / "export"
 RUNS_V2 = ARTIFACTS / "runs_v2"
 MODELS_V2 = ARTIFACTS / "models_v2"
 EXPORT_V2 = ARTIFACTS / "export_v2"
+DEPLOY = ARTIFACTS / "deploy"
 RESULTS = ROOT / "results"
 RESULTS_V2 = RESULTS / "v2"
 
