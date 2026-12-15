@@ -72,6 +72,9 @@ data class HealthSamplesSnapshot(
  */
 object HealthConnectWindowBuilder {
 
+    /** SYNC WITH Python: SlotWindowAdapter.min_rate_coverage (fraction of bin that must be observed). */
+    private const val MIN_RATE_COVERAGE = 0.5
+
     fun buildConsumerWindows(
         snapshot: HealthSamplesSnapshot,
         zoneId: ZoneId? = ZoneId.systemDefault(),
@@ -107,8 +110,14 @@ object HealthConnectWindowBuilder {
 
         val sums = DoubleArray(steps * channels)
         val counts = IntArray(steps * channels)
-        val intervalAccum = DoubleArray(steps * channels)
-        val intervalTouched = BooleanArray(steps * channels)
+        // Steps rate: accumulate prorated counts and covered seconds (Python _rate_column).
+        val rateCount = DoubleArray(steps * channels)
+        val rateCoveredSec = DoubleArray(steps * channels)
+        // Sleep: asleep hours + coverage from any sleep-session overlap (incl. awake).
+        val sleepAsleepHours = DoubleArray(steps * channels)
+        val sleepCovered = BooleanArray(steps * channels)
+        // Wear evidence from point/rate samples marks a bin as "worn" for zero-sleep.
+        val worn = BooleanArray(steps)
 
         fun slotIndex(slot: String): Int = profile.slots.indexOf(slot)
 
@@ -124,6 +133,7 @@ object HealthConnectWindowBuilder {
                 val idx = bin * channels + c
                 sums[idx] += converted
                 counts[idx]++
+                worn[bin] = true
             }
         }
 
@@ -149,44 +159,46 @@ object HealthConnectWindowBuilder {
                 val idx = bin * channels + skinSlotIdx
                 sums[idx] += value
                 counts[idx]++
+                worn[bin] = true
             }
         }
 
-        // 3. Pro-rata rate interval: StepsRecord -> activity (steps_per_min for E4fit)
+        // 3. StepsRecord -> activity (steps_per_min): rate over covered minutes, ≥50% bin coverage
         val stepsRes = HealthConnectSlotMap.resolve("Steps", profile)
         if (stepsRes.ok && stepsRes.mapping?.slot == "activity") {
             val c = slotIndex("activity")
             if (c >= 0) {
-                val binMinutes = profile.stepS / 60.0
                 for (interval in snapshot.steps) {
                     val s0 = interval.startTime.epochSecond.toDouble()
                     val s1 = interval.endTime.epochSecond.toDouble()
                     val dur = s1 - s0
                     if (dur <= 0.0 || !interval.count.isFinite() || interval.count < 0.0) continue
                     spreadOverBins(startEpochSec, stepSec, steps, s0, s1) { bin, overlapSec ->
-                        val frac = overlapSec / dur
                         val idx = bin * channels + c
-                        intervalAccum[idx] += (interval.count * frac) / binMinutes
-                        intervalTouched[idx] = true
+                        rateCount[idx] += interval.count * (overlapSec / dur)
+                        rateCoveredSec[idx] = min(rateCoveredSec[idx] + overlapSec, profile.stepS)
+                        worn[bin] = true
                     }
                 }
             }
         }
 
-        // 4. Pro-rata asleep interval: SleepSessionRecord -> sleep_duration (fitbit_hours in 0..1 h/h)
+        // 4. SleepSession: asleep hours + coverage from awake segments (Python _sleep_column)
         val sleepRes = HealthConnectSlotMap.resolve("SleepSession", profile)
         if (sleepRes.ok && sleepRes.mapping?.slot == "sleep_duration") {
             val c = slotIndex("sleep_duration")
             if (c >= 0) {
+                val maxHours = profile.stepS / 3600.0
                 for (seg in snapshot.sleepIntervals) {
-                    if (!seg.isAsleep) continue
                     val s0 = seg.startTime.epochSecond.toDouble()
                     val s1 = seg.endTime.epochSecond.toDouble()
                     if (s1 <= s0) continue
                     spreadOverBins(startEpochSec, stepSec, steps, s0, s1) { bin, overlapSec ->
                         val idx = bin * channels + c
-                        intervalAccum[idx] += overlapSec / 3600.0
-                        intervalTouched[idx] = true
+                        sleepCovered[idx] = true
+                        if (seg.isAsleep) {
+                            sleepAsleepHours[idx] = min(sleepAsleepHours[idx] + overlapSec / 3600.0, maxHours)
+                        }
                     }
                 }
             }
@@ -195,6 +207,7 @@ object HealthConnectWindowBuilder {
         // Assemble final [steps, channels] values & mask arrays with schema range clipping
         val values = FloatArray(steps * channels)
         val mask = FloatArray(steps * channels)
+        val minCoveredSec = MIN_RATE_COVERAGE * profile.stepS
 
         for (t in 0 until steps) {
             val binStartUtc = startEpochSec + t * stepSec
@@ -221,7 +234,10 @@ object HealthConnectWindowBuilder {
 
                 val raw: Double? = when {
                     counts[idx] > 0 -> sums[idx] / counts[idx].toDouble()
-                    intervalTouched[idx] -> intervalAccum[idx]
+                    rateCoveredSec[idx] >= minCoveredSec ->
+                        rateCount[idx] / (rateCoveredSec[idx] / 60.0)
+                    slot == "sleep_duration" && (sleepCovered[idx] || worn[t]) ->
+                        sleepAsleepHours[idx]
                     else -> null
                 }
 
@@ -232,6 +248,16 @@ object HealthConnectWindowBuilder {
                         mask[idx] = 1.0f
                     }
                 }
+            }
+        }
+
+        // SYNC WITH Python SlotWindowAdapter.update: leave rows before T-context_bins absent.
+        val keepFrom = (steps - profile.contextBins).coerceAtLeast(0)
+        for (t in 0 until keepFrom) {
+            for (c in 0 until channels) {
+                val idx = t * channels + c
+                values[idx] = 0.0f
+                mask[idx] = 0.0f
             }
         }
 

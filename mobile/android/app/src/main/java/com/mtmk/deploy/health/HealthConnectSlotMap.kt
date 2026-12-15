@@ -70,6 +70,8 @@ object HealthConnectSlotMap {
         val slots: List<String>,
         val units: Map<String, String>,
         val trainedSlots: Set<String>,
+        /** SYNC WITH Python: configs/tasks.json window.context_bins (rows before T-context stay masked). */
+        val contextBins: Int,
     ) {
         val channels: Int get() = slots.size
         fun unitFor(slot: String): String = units[slot] ?: REGISTRY_UNIT
@@ -111,6 +113,7 @@ object HealthConnectSlotMap {
         slots = listOf("rhr", "rmssd", "sdnn", "activity", "movement_var", "skin_temp", "resp_proxy", "tod_sin"),
         units = emptyMap(),
         trainedSlots = setOf("rhr", "rmssd", "sdnn", "activity", "movement_var", "resp_proxy", "tod_sin"),
+        contextBins = 24,
     )
 
     val PROFILE_E2 = DeployProfile(
@@ -122,6 +125,7 @@ object HealthConnectSlotMap {
         slots = listOf("rmssd", "rhr", "skin_temp", "spo2", "activity", "circadian", "sleep_duration"),
         units = emptyMap(),
         trainedSlots = setOf("rmssd", "rhr", "skin_temp", "activity"),
+        contextBins = 3,
     )
 
     val PROFILE_E4FIT = DeployProfile(
@@ -137,6 +141,7 @@ object HealthConnectSlotMap {
             "skin_temp" to "degC_rel",
         ),
         trainedSlots = setOf("rmssd", "sleep_duration", "skin_temp", "circadian", "activity"),
+        contextBins = 168,
     )
 
     val CONSUMER_PROFILES: List<DeployProfile> = listOf(PROFILE_E1, PROFILE_E2, PROFILE_E4FIT)
