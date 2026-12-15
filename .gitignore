@@ -19,3 +19,6 @@ STATUS.txt
 
 # local working files
 logs/
+.venv*/
+.secrets/
+**/.secrets/

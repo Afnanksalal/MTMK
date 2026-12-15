@@ -340,6 +340,216 @@ def v2_teacher_edge_gap() -> Path | None:
     )
 
 
+# MoE product groups (same catalog as deploy). Research experts stay visible but ship tasks are marked.
+GROUP_COLORS = {
+    "sleep": "#2c7fb8",
+    "state": "#41ab5d",
+    "trends": "#fe9929",
+    "ecg": "#c51b8a",
+    "metabolic": "#7a0177",
+}
+PARAM_BUDGET = 100_000
+LATENCY_BUDGET_MS = 10.0
+
+
+def _group_for_task(task: str) -> str:
+    from .moe.groups import GROUPS
+
+    for name, spec in GROUPS.items():
+        if task in spec.tasks:
+            return name
+    return "other"
+
+
+def _v2_export_rows() -> list[dict] | None:
+    ex = _load("v2/export.json")
+    if not ex:
+        return None
+    from .moe.groups import SHIP_TASKS
+
+    ship = set(SHIP_TASKS)
+    rows = []
+    for task, row in ex.items():
+        group = _group_for_task(task)
+        rows.append(
+            {
+                "task": task,
+                "group": group,
+                "ship": task in ship,
+                "params": int(row["params"]),
+                "kib": row["bytes"] / 1024,
+                "p50": float(row["latency_ms_p50"]),
+                "p95": float(row["latency_ms_p95"]),
+            }
+        )
+    rows.sort(key=lambda r: (list(GROUP_COLORS).index(r["group"]) if r["group"] in GROUP_COLORS else 99, r["task"]))
+    return rows
+
+
+def v2_edge_specs() -> Path | None:
+    """Parameters, TFLite size, and 1-thread latency for every V2-Distill export, colored by MoE group."""
+    rows = _v2_export_rows()
+    if not rows:
+        return None
+    plt = _plt()
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.2))
+    x = np.arange(len(rows))
+    labels = [r["task"] for r in rows]
+    colors = [GROUP_COLORS.get(r["group"], NS) for r in rows]
+    hatch = ["" if r["ship"] else "//" for r in rows]
+
+    params = [r["params"] / 1000 for r in rows]
+    kib = [r["kib"] for r in rows]
+    p50 = [r["p50"] for r in rows]
+    p95 = [r["p95"] for r in rows]
+
+    for ax, vals, ylabel, budget in (
+        (axes[0], params, "parameters (thousands)", PARAM_BUDGET / 1000),
+        (axes[1], kib, "TFLite size (KiB)", None),
+        (axes[2], p50, "median latency (ms, log)", LATENCY_BUDGET_MS),
+    ):
+        bars = ax.bar(x, vals, color=colors, edgecolor="black", lw=0.4)
+        for bar, h in zip(bars, hatch, strict=True):
+            bar.set_hatch(h)
+        if budget is not None:
+            ax.axhline(budget, color=SIG, lw=1.0, ls="--", label="D2 budget")
+        ax.set_ylabel(ylabel)
+        ax.set_xticks(x)
+        ax.set_xticklabels(labels, rotation=55, ha="right", fontsize=7)
+
+    axes[2].scatter(x, p95, color="black", s=10, zorder=3, label="p95")
+    axes[2].set_yscale("log")
+    axes[2].set_ylim(0.02, max(LATENCY_BUDGET_MS * 1.2, max(p95) * 1.4))
+    axes[2].legend(frameon=False, fontsize=7, loc="upper left")
+
+    from matplotlib.patches import Patch
+
+    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="black", label=g) for g in GROUP_COLORS if any(r["group"] == g for r in rows)]
+    handles.append(Patch(facecolor="white", edgecolor="black", hatch="//", label="research (not shipped)"))
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), bbox_to_anchor=(0.5, -0.02), frameon=False)
+    fig.suptitle("V2-Distill edge exports by MoE group (1 CPU thread)", y=1.02)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    return _save(fig, "v2_edge_specs.png")
+
+
+def v2_edge_by_group() -> Path | None:
+    """Per-group max parameters, total TFLite footprint, and slowest median latency (ship + research)."""
+    rows = _v2_export_rows()
+    if not rows:
+        return None
+    from collections import defaultdict
+
+    by: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by[r["group"]].append(r)
+    groups = [g for g in GROUP_COLORS if g in by]
+    plt = _plt()
+    fig, axes = plt.subplots(1, 3, figsize=(9.0, 2.8))
+    x = np.arange(len(groups))
+    cols = [GROUP_COLORS[g] for g in groups]
+    max_params = [max(r["params"] for r in by[g]) / 1000 for g in groups]
+    sum_kib = [sum(r["kib"] for r in by[g]) for g in groups]
+    max_p50 = [max(r["p50"] for r in by[g]) for g in groups]
+    ship_p50 = [max((r["p50"] for r in by[g] if r["ship"]), default=float("nan")) for g in groups]
+
+    axes[0].bar(x, max_params, color=cols, edgecolor="black", lw=0.4)
+    axes[0].axhline(PARAM_BUDGET / 1000, color=SIG, lw=1.0, ls="--")
+    axes[0].set_ylabel("max params / expert (k)")
+    axes[0].set_title("Capacity", fontsize=9)
+
+    axes[1].bar(x, sum_kib, color=cols, edgecolor="black", lw=0.4)
+    axes[1].set_ylabel("sum of TFLite sizes (KiB)")
+    axes[1].set_title("Footprint if all experts loaded", fontsize=9)
+
+    # Log-scale bars hide the fast groups; markers keep every group readable.
+    axes[2].scatter(x, max_p50, s=70, c=cols, edgecolors="black", lw=0.5, zorder=3, label="group max")
+    axes[2].scatter(x, ship_p50, s=36, c="none", edgecolors="black", lw=1.2, marker="D", zorder=4, label="ship max")
+    for xi, yi in zip(x, max_p50, strict=True):
+        axes[2].vlines(xi, 0.02, yi, colors=NS, lw=1.0, zorder=1)
+    axes[2].axhline(LATENCY_BUDGET_MS, color=SIG, lw=1.0, ls="--")
+    axes[2].set_yscale("log")
+    axes[2].set_ylim(0.02, LATENCY_BUDGET_MS * 1.2)
+    axes[2].set_ylabel("max median latency (ms)")
+    axes[2].set_title("Speed", fontsize=9)
+    axes[2].legend(frameon=False, fontsize=7)
+
+    for ax in axes:
+        ax.set_xticks(x)
+        ax.set_xticklabels(groups)
+    fig.suptitle("Edge budgets rolled up by MoE group", y=1.03)
+    fig.tight_layout()
+    return _save(fig, "v2_edge_by_group.png")
+
+
+def v2_accuracy_by_group() -> Path | None:
+    """V2-Distill full-coverage accuracy (cls) and MAE (reg), colored by MoE group."""
+    from .moe.groups import SHIP_TASKS
+
+    ship = set(SHIP_TASKS)
+    cls_rows, reg_rows = [], []
+    for task in config.task_names():
+        result = _load(f"v2/{task}.json")
+        if result is None:
+            continue
+        method = result["test"]["scenarios"]["full"]["methods"].get("V2-Distill")
+        if method is None:
+            continue
+        group = _group_for_task(task)
+        meta = {"task": task, "group": group, "ship": task in ship}
+        if result["kind"] == "cls" and "acc" in method:
+            cls_rows.append({**meta, "mean": method["acc"]["mean"], "ci": method["acc"]["ci"]})
+        elif result["kind"] == "reg" and "mae" in method:
+            reg_rows.append({**meta, "mean": method["mae"]["mean"], "ci": method["mae"]["ci"]})
+    if not cls_rows and not reg_rows:
+        return None
+
+    def _order(rows: list[dict]) -> list[dict]:
+        return sorted(
+            rows,
+            key=lambda r: (list(GROUP_COLORS).index(r["group"]) if r["group"] in GROUP_COLORS else 99, r["task"]),
+        )
+
+    cls_rows, reg_rows = _order(cls_rows), _order(reg_rows)
+    plt = _plt()
+    n_panels = int(bool(cls_rows)) + int(bool(reg_rows))
+    fig, axes = plt.subplots(1, n_panels, figsize=(4.2 * n_panels + 1.5, max(2.6, 0.28 * max(len(cls_rows), len(reg_rows), 1) + 1.0)))
+    axes = list(np.atleast_1d(axes))
+
+    def _panel(ax, rows, xlabel, title, xlim=None):
+        y = np.arange(len(rows))[::-1]
+        for yi, r in zip(y, rows, strict=True):
+            col = GROUP_COLORS.get(r["group"], NS)
+            ax.plot(r["ci"], [yi, yi], color=col, lw=1.6)
+            marker = "o" if r["ship"] else "D"
+            ax.plot(r["mean"], yi, marker, color=col, ms=5, markeredgecolor="black", markeredgewidth=0.4)
+        ax.set_yticks(y)
+        ax.set_yticklabels([r["task"] for r in rows])
+        ax.set_xlabel(xlabel)
+        ax.set_title(title, fontsize=9)
+        if xlim:
+            ax.set_xlim(*xlim)
+
+    i = 0
+    if cls_rows:
+        _panel(axes[i], cls_rows, "accuracy (95% subject-bootstrap CI)", "Classification · V2-Distill", (0.5, 1.02))
+        i += 1
+    if reg_rows:
+        _panel(axes[i], reg_rows, "MAE (lower is better)", "Regression · V2-Distill")
+
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="black", label=g) for g in GROUP_COLORS if any(r["group"] == g for r in cls_rows + reg_rows)]
+    handles += [
+        Line2D([], [], marker="o", color="black", lw=0, label="ship"),
+        Line2D([], [], marker="D", color="black", lw=0, label="research"),
+    ]
+    fig.legend(handles=handles, loc="lower center", ncol=min(6, len(handles)), bbox_to_anchor=(0.5, -0.02), frameon=False)
+    fig.suptitle("Held-out full-coverage quality by MoE group", y=1.02)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    return _save(fig, "v2_accuracy_by_group.png")
+
+
 FIGURES: dict[str, Callable[[], Path | None]] = {
     "ccd1_primary_family": ccd1_family,
     "ccd2_primary": ccd2_primary,
@@ -352,6 +562,9 @@ FIGURES: dict[str, Callable[[], Path | None]] = {
     "v2_ablation_ladder": v2_ablation_ladder,
     "v2_aurc_gain": v2_aurc_gain,
     "v2_teacher_edge_gap": v2_teacher_edge_gap,
+    "v2_edge_specs": v2_edge_specs,
+    "v2_edge_by_group": v2_edge_by_group,
+    "v2_accuracy_by_group": v2_accuracy_by_group,
 }
 
 

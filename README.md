@@ -35,7 +35,11 @@ cd mobile/android && ./gradlew installDebug   # see mobile/android/README.md
 | [CCD v2, graded faults](docs/RESULTS_CCD2_REAL.md) | The method met 1 of 3 pre-registered tests. The fraction of missing input values ranked unacceptable recordings better on CinC 2011. |
 | [MTMK v2](docs/RESULTS_V2.md) | Distilled students: wearable sleep 58.2%→61.4%, PTB-XL 83.3%→85.7% (exploratory paired). |
 
-TFLite students: 51,875–73,362 parameters; 0.038–1.251 ms median latency per window on one CPU thread (reference host). [Paired tables](docs/RESULTS_V2_TABLES.md), [progression chart](docs/figures/v2_model_progression.png).
+TFLite students: 51,875–73,362 parameters; 0.038–1.251 ms median latency per window on one CPU thread (reference host). [Paired tables](docs/RESULTS_V2_TABLES.md), [edge specs by group](docs/figures/v2_edge_specs.png), [group rollup](docs/figures/v2_edge_by_group.png), [accuracy by group](docs/figures/v2_accuracy_by_group.png), [progression chart](docs/figures/v2_model_progression.png).
+
+![Edge params, size, and latency by MoE group](docs/figures/v2_edge_specs.png)
+
+![Full-coverage accuracy / MAE by MoE group](docs/figures/v2_accuracy_by_group.png)
 
 ![Paired accuracy changes between MTMK v1 and v2](docs/figures/v2_vs_v1_accuracy.png)
 

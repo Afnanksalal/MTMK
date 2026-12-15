@@ -82,3 +82,6 @@ The [confirmation results](../results/v2/confirmation.json) cover diagnostic rea
 - [Distillation and sequence decoding](figures/v2_ablation_ladder.png)
 - [Selective-risk differences](figures/v2_aurc_gain.png)
 - [Teacher and edge model comparison](figures/v2_teacher_edge_gap.png)
+- [Edge params, size, and latency by task](figures/v2_edge_specs.png)
+- [Edge budgets rolled up by MoE group](figures/v2_edge_by_group.png)
+- [Full-coverage accuracy / MAE by MoE group](figures/v2_accuracy_by_group.png)

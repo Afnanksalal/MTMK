@@ -26,7 +26,16 @@ def test_every_figure_renders_from_committed_results(out):
 
 def test_missing_results_skip_the_figure(out, tmp_path, monkeypatch):
     monkeypatch.setattr(plots, "RESULTS", tmp_path / "no-results")
-    for name in ("ccd1_primary_family", "ccd2_primary", "ccd2_real_faults", "pooling", "edge_export"):
+    for name in (
+        "ccd1_primary_family",
+        "ccd2_primary",
+        "ccd2_real_faults",
+        "pooling",
+        "edge_export",
+        "v2_edge_specs",
+        "v2_edge_by_group",
+        "v2_accuracy_by_group",
+    ):
         assert plots.render([name]) == {name: None}
     assert not list(out.glob("*.png"))
 
