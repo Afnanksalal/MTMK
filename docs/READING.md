@@ -42,4 +42,6 @@ Read for: how missing-modality work is evaluated, and why most of it assumes ran
 
 ## Gap this project targets
 
-Most missing-modality papers simulate random dropout at training time. Device failure is blocky, stale, and correlated with the very physiology being measured. No paper found so far evaluates deferral under that pattern with an edge parameter budget.
+Most missing-modality papers simulate random dropout at training time. Device failure is blocky, stale, and correlated with the very physiology being measured. When this list was written, no paper had been found that evaluates deferral under that pattern with an edge parameter budget. The December 2026 literature notes in [`research/literature_selective.md`](research/literature_selective.md) and [`research/missing_modality_faults.md`](research/missing_modality_faults.md) reached the same conclusion; they are literature surveys, not evidence for this project's results.
+
+This list states the motivating gap. The project's evidence is in [`RESULTS.md`](RESULTS.md) (v1), [`RESULTS_CCD2.md`](RESULTS_CCD2.md) and [`RESULTS_CCD2_REAL.md`](RESULTS_CCD2_REAL.md) (CCD v2), and [`RESULTS_V2.md`](RESULTS_V2.md) (v2 models).

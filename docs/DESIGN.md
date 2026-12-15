@@ -1,10 +1,10 @@
 # MTMK design
 
-Project: **MTMK** (Minimal Temporal Metabolic Knowledge). Public data only, CPU-scale models, no product framing, no diagnostic claims.
+MTMK (Minimal Temporal Metabolic Knowledge) studies selective prediction on existing wearable and ECG datasets. Most sources are openly accessible. DREAMT requires credentialed access.
 
 Question: how should lightweight temporal models behave when wearable channels are missing, and does coverage-conditioned deferral beat imputation, mask-aware training, post-hoc calibration and ensembling at deciding which predictions to keep?
 
-The machine-readable source of truth is `configs/schema.json` (channels, units, ranges, tensor contracts) and `configs/tasks.json` (tasks, datasets, windows, protocol, scenarios, models). This document explains them. Methods in full: `docs/METHODS.md`. Decisions with reasons: `docs/DECISIONS.md`.
+The machine-readable source of truth is `configs/schema.json` (channels, units, ranges, tensor contracts) and `configs/tasks.json` (tasks, datasets, windows, protocol, scenarios, models). See [methods](METHODS.md) and the [decision log](DECISIONS.md).
 
 ## 1. Canonical schema
 
@@ -75,7 +75,7 @@ Tasks added on 2026-12-12 (D25, D26). They are new tasks, not changes to the nin
 | E2multi | E2 | stress vs non-stress, lab protocol | WESAD (15), wearable-device stress (35), Stress-Predict (35) | 5-fold CV x 3 seeds |
 | E4fit | E4 | next-day channel means (regression), Fitbit units | LifeSnaps (67 of 71 participants) | 5-fold CV x 3 seeds, own units (`steps_per_min`, `fitbit_hours`, `degC_rel`) |
 
-Pooled tasks are compared with their base tasks on identical windows by `mtmk pooling` (pairs E2 with E2multi and E1 with E1multi; `results/pooling.json`, `docs/METHODS.md` section 11). The E1 pair has no result until E1multi is trained. Results of the two trained tasks: `docs/RESULTS.md` section 8.
+Pooled tasks are compared with their base tasks on identical windows by `mtmk pooling` (pairs E2 with E2multi and E1 with E1multi; `results/pooling.json`, `docs/METHODS.md` section 11). See the [added-task results](RESULTS.md#8-added-datasets-2026-12-12) for the completed comparisons.
 
 ## 4. Signal processing and cleaning
 
@@ -127,7 +127,7 @@ Masked causal TCN (dilated residual blocks, optional strided stem, last step plu
 
 ## 9. Evaluation
 
-Pooled out-of-fold predictions. Metrics: accuracy, balanced accuracy, macro-F1, AUROC, ECE, NLL; AURC, E-AURC and risk at 50 and 80 percent coverage (MAE for regression). 95 percent CIs from a subject-level cluster bootstrap (1,000 resamples), paired across methods. Primary hypothesis: CCD lowers AURC against C under missingness, Holm-corrected over every task and missingness scenario.
+Pooled out-of-fold predictions. Metrics: accuracy, balanced accuracy, macro-F1, AUROC, ECE, NLL; AURC, E-AURC and risk at 50 and 80 percent coverage (MAE for regression). 95 percent CIs from a subject-level cluster bootstrap (1,000 resamples), paired across methods. Primary hypothesis: CCD lowers AURC against C under missingness, Holm-corrected over the 47 comparisons from the original nine tasks and their specified missingness scenarios.
 
 ## 10. Edge constraint
 
@@ -141,6 +141,6 @@ A shift-aware deferral score with nothing fitted to error labels: fault-to-mask 
 
 The same method and models, unchanged, on recordings whose faults people graded: Noise Holter (ECG1; expert grades Clean, N1, N2) and CinC 2011 set A (ECG12; acceptable or unacceptable). The endpoint is the AUROC of the deferral ranking for the faulty grade, CCD v2 against C's max-softmax, with a minimum gain of 0.02 and Holm correction over three tests. Blind order: inputs and grades are built apart, score files are written without grades, their SHA-256 hashes are committed, and the evaluator refuses to run if a score file changed. Pre-registration: `docs/PREREGISTRATION_CCD2_REAL.md` (tag `ccd2-real-prereg`); code: `src/mtmk/ccd2_real.py`; method detail: `docs/METHODS.md` section 12. Result: 1 of 3 tests pass. CCD v2 beats C on CinC 2011 (AUROC 0.72 against 0.49, dead and out-of-range leads) and adds nothing on Noise Holter (additive noise); see `docs/RESULTS_CCD2_REAL.md`.
 
-## 12. What this is not
+## 12. MTMK v2 benchmark
 
-Not a clinical validation, not a metabolic score, not a diagnostic claim. Proxy labels (lab stress, activity, HbA1c group) are named as proxies.
+The v2 benchmark uses the same task contracts, subject folds, and missingness draws for paired comparisons. Teachers train with the original availability masks. Edge students train with augmented masks and teacher targets. The edge parameter budget applies to students. See [v2 methods](METHODS.md#mtmk-v2-teacher-and-edge-student) and [results](RESULTS_V2.md). The study evaluates performance on proxy labels and forecasting targets.

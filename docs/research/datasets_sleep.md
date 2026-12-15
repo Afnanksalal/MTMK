@@ -1,5 +1,7 @@
 # More sleep data for E1: wearables recorded alongside PSG
 
+> Update 2026-12-13: this is the survey as written; current status is in [`DATA_PLAN.md`](DATA_PLAN.md). Wearanize+ OA, BIDSleep, PSGWatch and DREAMT were adopted (data cards in [`docs/datasets/`](../datasets/)). Wearanize+ OA gave 92 usable E4 nights, not the 98 estimated below from the manifest. AAUWSS and Newcastle are Tier 2 and not started.
+
 Searched and checked on 2026-12-12. Nothing was downloaded.
 
 **VERIFIED** means I fetched the landing page or the repository API myself and read the licence, the access rule and the file list there. **UNVERIFIED** means I only have search results or a secondary listing.
@@ -56,7 +58,7 @@ These fit E1 the way HMC already does: rhr, rmssd and sdnn from ECG, plus SpO2 a
 | LifeSnaps (Zenodo 7229547) | VERIFIED (record only) | 71 people, 4 months, Fitbit Sense: HR, skin temperature, SpO2, respiration rate, and Fitbit's own sleep stages | CC BY 4.0, open, 0.62 GB | Many nights for pre-training or unlabelled shift tests. Fitbit's labels are a proxy |
 | ZU-PWD '25 (IEEE DataPort, doi:10.21227/2tth-wj12) | VERIFIED | 28 adults, 15 months, Empatica EmbracePlus **minute-level** HR, RMSSD, EDA, skin temperature, respiration rate, ACC and device sleep stages | CC BY, but it is a **"Standard Dataset"**: you have to log in with an IEEE DataPort subscription. That is more than a free click-through | Its channels map almost one-to-one onto E1, but the labels are the device's own output |
 
-## 4. Good datasets that need a DUA, approval or credentialing (for you to decide)
+## 4. Good datasets that need a DUA, approval or credentialing (for the owner to decide)
 
 | Dataset | Status | Content | What access takes |
 |---|---|---|---|

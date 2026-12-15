@@ -1,11 +1,11 @@
 # Decision log
 
-Newest last. Each entry: date, decision, reason, consequence.
+This log records historical study and implementation decisions in chronological order. Use the [design](DESIGN.md), [methods](METHODS.md), and [reproduction guide](REPRODUCE.md) for the implemented protocol. D17 supersedes the split proportions in D7, D18 supersedes the method in D15, and D28 records the later addition of credentialed data.
 
 ## 2026-12-11
 
 ### D1. Public data only
-No recruitment, no self-collection, no human subjects. Reason: solo unaffiliated author, no IRB, and the paper must be reproducible by reviewers. Consequence: no clinical cohort, no device validation study.
+The initial study selected public datasets for reproducibility. The project uses secondary analysis of existing recordings, with no recruitment or device validation study.
 
 ### D2. Edge-scale models
 Parameter budget under 100k, CPU inference under 10 ms per window, TFLite export checked. Reason: the thesis is lightweight temporal models, and the author's machine is 4 vCPU / 16 GB. Consequence: no transformers, no pretraining at scale.
@@ -20,7 +20,7 @@ Coverage-conditioned deferral (CCD). Project name MTMK. Reason: the contribution
 NaN plus boolean mask, fixed channel order, no imputation in the pipeline. Reason: silent imputation is the failure mode the paper studies. Consequence: imputation is an explicit baseline, not a default.
 
 ### D6. Standardisation
-Robust z-score per channel using train-split median and IQR, fit on train only. Reason: wearable channels have heavy tails and artifacts. Consequence: separate min-max export for the edge build.
+Robust z-score per channel using train-split median and IQR, fit on train only. Reason: wearable channels have heavy tails and artifacts. The exported implementation uses the fitted median and IQR.
 
 ### D7. Splits
 Subject-grouped 70/15/15, seed 1337, dataset-stratified, one-window guard band, frozen manifest with hashes. Reason: leakage is the most common fatal flaw in wearable ML. Consequence: no window from one subject appears in two splits.
@@ -29,7 +29,7 @@ Subject-grouped 70/15/15, seed 1337, dataset-stratified, one-window guard band, 
 WESAD, PPG-DaLiA, BIDMC, SleepAccel, Sleep-EDF, PTB-XL, CinC 2017, MIT-BIH, NHANES, CAPTURE-24. Reason: all open, no DUA, CPU-feasible. Consequence: DREAMT is an optional upgrade behind a PhysioNet DUA.
 
 ### D9. Project separation
-MTMK lives at `/home/mr_goblin007a_gmail_com/research/mtmk`, independent of Nyvra. Reason: no product framing, no brand obligations, clean history for a paper.
+Maintain MTMK as a standalone research repository with its own study history.
 
 ### D10. Paper first
 Output is an arXiv preprint plus a workshop submission, then a journal extension. Reason: solo, no institution, no lab. Consequence: writing and ablation hygiene matter as much as modelling.
@@ -44,13 +44,13 @@ Per-channel unit tags, WESAD E4 counts converted to g by dividing by 64 (PPG-DaL
 The work is a paper only, with no product and no commercialisation. Non-commercial terms (WESAD, PPG-DaLiA) are compatible. Obligations: cite every dataset, do not redistribute raw data in this repo (`data/` is ignored), keep attribution for ODC-By and CC BY sets. Reason: all ten core datasets permit research publication. Consequence: any later product use must re-check WESAD and PPG-DaLiA terms.
 
 ### D14. Fixed-context windows
-E1, E1eeg, E2, E2act and E2cap windows all carry the same number of observed bins (E1 and E1eeg 24 bins, E2 and E2act 3 bins, E2cap 24 bins) and the rest is NaN padding. Superseded numbers: the first pass used 48 bins for E1. Reason: variable left padding encodes time since recording start and leaked labels (E2 100 percent, E1 mask-only AUROC 0.71). Consequence: the tensor contracts stay `[120,8]` and `[24,7]`, but effective context is shorter than the nominal 10 h and 2 h. `scripts/mask_control.py` must stay near 0.5 for tasks without informative missingness.
+E1, E1eeg, E2, E2act and E2cap windows all carry the same number of observed bins (E1 and E1eeg 24 bins, E2 and E2act 3 bins, E2cap 24 bins) and the rest is NaN padding. Superseded numbers: the first pass used 48 bins for E1. Reason: variable left padding encodes time since recording start and leaked labels (E2 100 percent, E1 mask-only AUROC 0.71). Consequence: the tensor contracts stay `[120,8]` and `[24,7]`, but effective context is shorter than the nominal 10 h and 2 h. The development mask-only control checked whether the padding itself carried label information.
 
 ### D15. CCD definition and selection
 CCD is a mask-aware TCN plus a selection head g(features, per-channel presence rate). Loss: SelectiveNet selective risk plus a two-sided coverage constraint plus 0.5 times auxiliary cross-entropy. Target selective coverage is picked per seed on validation AURC from {0.5, 0.8, 0.95}. Ranking at test uses the selection logit. Reason: a one-sided penalty saturated the score. Baselines rank by max softmax probability. The first CCD version was run and inspected before this change; that is disclosed in RESULTS.md.
 
 ### D16. Framework and scope of this pass
-PyTorch on CPU instead of Keras/TFLite, so the TFLite export and latency check from DESIGN section 8 is still open. Nyvra architectures were re-implemented (causal dilated residual TCN, pooling, dropout) without synthetic data, thyroid expert, metabolic formula, scalers or app contracts.
+The initial training implementation used PyTorch on CPU with causal dilated residual blocks, pooling, and dropout. The later pipeline added [TFLite export and latency checks](METHODS.md#10-export-exportpy).
 
 ### D17. Larger datasets instead of small-sample results
 HMC (151 PSG nights with ECG) joins SleepAccel for E1; the PhysioNet wearable-device stress dataset (35 E4 subjects) joins WESAD for E2; CAPTURE-24 (151) becomes its own activity-state task (E2cap); Sleep-EDF becomes the EEG variant E1eeg with telemetry as an external set; PTB-XL and CinC 2017 become the lead-dropout and single-lead tasks; MIT-BIH and BIDMC validate the signal pipeline. Reason: the first pass had 2 to 4 test subjects per task, too few to rank methods. Consequence: every task is evaluated by 5-fold subject cross-validation (PTB-XL: official folds) with subject-level bootstrap CIs.
@@ -104,10 +104,10 @@ The CCD v2 method and models are reused unchanged on Noise Holter (expert noise 
 PhysioNet drops long transfers, refuses a host with about 40 connections open, and caps throughput at about 330 KB/s per host. Files are fetched by `datasets/fetch_one.sh`, which resumes and never restarts from zero. PhysioNet datasets are queued one after another by `datasets/physionet_queue.sh`.
 
 ### D33. Nurse stress dropped
-The Nurse stress dataset (Dryad) is not used and no download step exists for it. Reason: owner decision, not a technical block. Stress-Predict, pooled into E2multi, already supplies balanced E4 stress data. Consequence: the E2 head has no real-workplace stress set; the limits section of `docs/RESULTS.md` already names the lab-protocol proxy.
+The study excluded the Nurse stress dataset (Dryad). Stress-Predict supplied an approximately balanced stress dataset for E2multi. The E2 label remains a lab-protocol proxy.
 
 ### D34. All models exported; E1multi stays local
-All 12 tasks are exported to TFLite (`artifacts/export/<task>/`, git-ignored, with `contract.json`). The E1multi model was trained partly on DREAMT. It stays on this machine and is not published until the PhysioNet Restricted Health Data License terms for derived models have been checked (D28). The other 11 models come from openly licensed data.
+All 12 tasks are exported to TFLite (`artifacts/export/<task>/`, git-ignored, with `contract.json`). The E1multi model was trained partly on DREAMT. Keep its models and checkpoints local under D28 pending a review of the terms for derived models. The remaining tasks use openly accessible sources, some with research-use restrictions.
 
 ## 2026-12-14
 

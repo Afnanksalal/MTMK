@@ -1,5 +1,15 @@
 # Noise Holter Database 1.0.0 (`noise-holter`)
 
+| At a glance | |
+|---|---|
+| Used for | ECG1, CCD v2 real-fault confirmation (never trained on) |
+| Access | Open (PhysioNet, no account) |
+| Licence | ODC-By 1.0 |
+| Download | `./datasets/download_core.sh noise-holter` |
+| On disk | 0.18 GB |
+| Restrictions | Attribution (citation below). |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
 Role: **confirmation** for the CCD v2 real-fault study, head **ECG1**. Not used for training.
 
 ## Source

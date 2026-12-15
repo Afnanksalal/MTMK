@@ -1,13 +1,24 @@
 # DREAMT 2.2.0 (E1 adapter `dreamt`)
 
+| At a glance | |
+|---|---|
+| Used for | E1multi, training |
+| Access | **Credentialed**: PhysioNet account, credentialing and a signed data-use agreement, plus a `~/.netrc` entry for `physionet.org` |
+| Licence | PhysioNet Restricted Health Data License 1.5.0 |
+| Download | after access is granted: `./datasets/download_core.sh dreamt` |
+| On disk | 14 GB (`data_64Hz` only) |
+| Restrictions | No redistribution, no sharing of access, no re-identification. No DREAMT values, rows or per-subject numbers anywhere in this repository (D28). The E1multi model trained on it stays local (D34). |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
 ## Source and licence
-- Wang et al., *DREAMT: Dataset for Real-time sleep stage EstimAtion using Multisensor wearable Technology*, PhysioNet, version 2.2.0. https://physionet.org/content/dreamt/2.2.0/ (DOI and the citation text to be copied from the project page into the paper; the page was not re-fetched when this card was written).
+- Wang et al., *DREAMT: Dataset for Real-time sleep stage EstimAtion using Multisensor wearable Technology*, PhysioNet, version 2.2.0. [Versioned dataset citation and DOI](https://doi.org/10.13026/3f7y-2d80).
 - Licence: PhysioNet Restricted Health Data License 1.5.0 (credentialed access). The licence forbids re-identification and sharing of access. This repository therefore holds no DREAMT values, rows, fixtures or per-subject numbers. Unit tests use synthetic frames; results may report pooled aggregates only.
 - Role: E1multi `train`, pooled with SleepAccel, HMC and Wearanize+ (`configs/tasks.json`, D26). The adapter is registered as `dreamt`.
 
 ## Downloaded / skipped
 - **Status: downloaded and verified** (103/103 files against PhysioNet's SHA256SUMS.txt, 14 GB).
-- To be downloaded: `data_64Hz/S0xx_whole_df.csv` (100 participants), `participant_info.csv`, `Metadata.txt`, `LICENSE.txt`, `CHECKSUMS.sha256`.
+- Downloaded: `data_64Hz/S0xx_whole_df.csv` (100 participants), `participant_info.csv`, `Metadata.txt`, `LICENSE.txt`, `CHECKSUMS.sha256`.
+- Access: a PhysioNet credentialed account and a signed data-use agreement for this project, with the login in `~/.netrc` for `physionet.org` (`curl --netrc`, so the password never reaches a command line or log). Without access `datasets/download_core.sh dreamt` stops at the checksum file and reports `check DUA and ~/.netrc`. E1multi is defined to include DREAMT, so rebuilding it needs your own access.
 - Skipped: `data_100Hz/` (about 93 GB: the E4 channels resampled, plus PSG channels that are not wearable inputs and not allowed as E1 features; D27).
 - The adapter reads only `data_64Hz`. `participant_info.csv` (age, BMI, AHI) is not used, so no clinical covariate reaches the model.
 

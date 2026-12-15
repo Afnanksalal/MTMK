@@ -1,15 +1,17 @@
 # Real sensor-fault and signal-quality data for testing CCD v2
 
-Scope: public datasets with real (not simulated) fault, artifact or quality labels for ECG, PPG/BVP, wrist accelerometry, EDA and skin temperature, and whether each also carries a task label on the same recordings. This complements [datasets_ecg_ppg_stress.md](/home/mr_goblin007a_gmail_com/research/mtmk/docs/research/datasets_ecg_ppg_stress.md), which lists Noise Holter DB and BUT QDB only briefly and does not cover label joins.
+> Survey as written on 2026-12-12; tracked in [`DATA_PLAN.md`](DATA_PLAN.md). Noise Holter DB and CinC 2011 set A became the pre-registered real-fault study (tag `ccd2-real-prereg`, [D30](../DECISIONS.md), results in [`RESULTS_CCD2_REAL.md`](../RESULTS_CCD2_REAL.md)). That study's endpoint is the deferral AUROC for the faulty grade, which differs from the protocol sketched in section 5. The Segade masks and PTB-XL quality columns are still Tier 2 and untested.
+
+Scope: public datasets with real (not simulated) fault, artifact or quality labels for ECG, PPG/BVP, wrist accelerometry, EDA and skin temperature, and whether each also carries a task label on the same recordings. This complements [datasets_ecg_ppg_stress.md](datasets_ecg_ppg_stress.md), which lists Noise Holter DB and BUT QDB only briefly and does not cover label joins.
 
 ## How "verified" is defined
 
-VERIFIED means I fetched the landing page or API record in this session and read licence, access, size and label description there. For data already on disk (PTB-XL, MIT-BIH, CinC 2017, Sleep-EDF, NHANES, CAPTURE-24) I counted labels from the local files. For the Segade PPG labels I read only the 128-byte `.npy` headers (shape and dtype) over an HTTP range request; I downloaded no data. UNVERIFIED means a claim comes from a paper or search snippet only.
+VERIFIED means the landing page or API record was fetched while writing this note (2026-12-12) and the survey read licence, access, size and label description there. For data the project had already downloaded (PTB-XL, MIT-BIH, CinC 2017, Sleep-EDF, NHANES, CAPTURE-24), labels were counted from the local copies; "local" below means such a copy. For the Segade PPG labels I read only the 128-byte `.npy` headers (shape and dtype) over an HTTP range request; I downloaded no data. UNVERIFIED means a claim comes from a paper or search snippet only.
 
 ## Bottom line
 
 1. **Noise Holter DB is the best new test set.** It has 6,255 real Holter segments with per-lead expert quality labels (Clean, N1, N2) and, on the same segments, cardiologist-checked beat labels and rhythm labels (NSR, AF, flutter, VPB and others). It is ODC-By, 92.5 MB and open. It tests ECG1 directly.
-2. **Three sources need no download, because the data are already on disk:** PTB-XL's quality columns (5,010 of 21,799 records flagged, ECG12), MIT-BIH's noise marks (687 marks over 48 records, ECG1) and CinC 2017's noisy class (283 records, ECG1). All three are development data for CCD v2, so their results are exploratory.
+2. **Three sources need no download, because the project already holds the data:** PTB-XL's quality columns (5,010 of 21,799 records flagged, ECG12), MIT-BIH's noise marks (687 marks over 48 records, ECG1) and CinC 2017's noisy class (283 records, ECG1). All three are development data for CCD v2, so their results are exploratory.
 3. **There are real human PPG artifact masks for WESAD and PPG-DaLiA.** The Segade repository holds per-sample masks for 2,888 WESAD segments and 4,305 PPG-DaLiA segments of 30 s at 64 Hz. These give E2 and E2act a real BVP fault label on recordings that also carry stress and activity labels. The segments carry no subject or time index, so they must first be aligned back to the raw E4 files.
 4. **No open dataset has human-labelled wrist non-wear together with a task label.** For E2cap and E1 the options are algorithmic non-wear flags (NHANES), a 10-recording off-wrist set with no licence, and real missingness without labels (LifeSnaps, ExtraSensory).
 5. **I found no open dataset with labelled skin-temperature faults.** The only proxy is device temperature in the off-wrist set.
@@ -84,4 +86,4 @@ Shared protocol: freeze CCD v2 as tagged, score the data blind, then join the qu
 - PTB-XL, MIT-BIH, CinC 2017, WESAD and PPG-DaLiA were all used in development, so results on them are exploratory. Only Noise Holter DB, CinC 2011, TELE, BUT QDB and GalaxyPPG are new to CCD v2 and can serve as confirmation.
 - The Segade masks are usable only if alignment succeeds. The Segade repo has no licence; cite the paper, use the MIT-licensed SMoLK copy, and keep the non-commercial terms of WESAD and PPG-DaLiA.
 - Noise Holter segments were chosen for noise content, so its class balance is not the deployment mix. Report per-stratum results, not one pooled AURC.
-- CCD v2's exact-repeat detector may flag clipped Holter or ActTrust signals (the clipping false positive in [RESULTS_CCD2.md](/home/mr_goblin007a_gmail_com/research/mtmk/docs/RESULTS_CCD2.md) section 5). Check its flag rate on clean strata first.
+- CCD v2's exact-repeat detector may flag clipped Holter or ActTrust signals (the clipping false positive in [RESULTS_CCD2.md](../RESULTS_CCD2.md) section 5). Check its flag rate on clean strata first.

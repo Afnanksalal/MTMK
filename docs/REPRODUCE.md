@@ -1,110 +1,90 @@
-# Reproducing the results
+# Reproduce the benchmark
 
-Hardware used: 4 vCPU, 16 GB RAM, no GPU, Ubuntu, Python 3.12. Every random choice is seeded (splits 1337, inner validation 1337 + 1000 + fold, scenario draws by name, model seeds in `configs/tasks.json`, bootstrap 7).
+Start from a named commit so the code, configuration, and published results are identifiable. Run experiments from the repository root. Use a separate checkout if you need to compare regenerated outputs with the published files. The reference run used Ubuntu, Python 3.12, 4 vCPU, and 16 GB RAM.
 
-## 1. Environment
+## Inspect results without downloading data
+
+Follow the [quick start](../README.md#quick-start). The repository contains [aggregate results](../results/), [v1 tables](RESULTS_TABLES.md), [v2 tables](RESULTS_V2_TABLES.md), and [figures](figures/). For example, regenerate the paired v2 plot from aggregate JSON:
 
 ```bash
-uv venv .venv
-uv pip install --python .venv/bin/python torch --index-url https://download.pytorch.org/whl/cpu
+.venv/bin/mtmk plots v2_vs_v1_accuracy
+```
+
+`make lint test` runs the data-free checks. Install the optional export dependencies for the export stages and TFLite tests:
+
+```bash
 uv pip install --python .venv/bin/python -e ".[dev,export]"
 ```
 
-Use the CPU build of PyTorch. The CUDA build works but was about 3 times slower per step on this CPU-only host.
+## Acquire and check data
 
-## 2. Data (about 85 GB on disk)
-
-```bash
-./datasets/download_core.sh          # resumable; verifies PhysioNet SHA256SUMS where published
-.venv/bin/mtmk check-data            # every line must read ok
-```
-
-`data/STATUS.txt` holds one line per dataset with its size and checksum result. `datasets/AUDIT.md` lists what each dataset really contains.
-
-## 3. Pipeline
+Read the [manifest](../datasets/MANIFEST.md) and [audit](../datasets/AUDIT.md). Allow space for archives, extraction, and intermediate outputs in addition to the retained files. The full local dataset tree used about 144 GiB in the reference checkout. Individual datasets can be selected by name using `datasets/download_core.sh`.
 
 ```bash
-.venv/bin/mtmk build --workers 4         # artifacts/processed/<task>.npz, manifest, build log
-.venv/bin/mtmk run --workers 4           # artifacts/runs/<task>/f<fold>_s<seed>.npz (resumable)
-.venv/bin/mtmk aggregate                 # results/<task>.json, results/primary_family.json
-.venv/bin/mtmk reliability               # results/reliability.json
-.venv/bin/mtmk export                    # artifacts/export/<task>/, results/export.json
-.venv/bin/mtmk report                    # docs/RESULTS_TABLES.md
-.venv/bin/mtmk plots                     # docs/figures/*.png, drawn from results/*.json only
+make data
+make data-extra
+make check
 ```
 
-`make all` runs the same sequence. `mtmk run` skips jobs whose output already exists, so an interrupted run resumes. Delete `artifacts/runs/<task>` after changing a task's data or configuration.
+`make data` includes the original data and the simulated-fault cohorts. `make data-extra` includes the expanded tasks and graded-fault cohorts. It needs access to DREAMT from PhysioNet and a local credential entry for `physionet.org`. See the [DREAMT card](datasets/dreamt.md) and [Wearanize+ card](datasets/wearanize.md) for the retained subsets. On a partially provisioned checkout, the global data check will report missing entries.
 
-Approximate single-thread job times on the reference host: E2 and E2act 1 minute, E3 and E4 10 minutes, E1 and E1eeg 7 to 18 minutes, E2cap 15 minutes, ECG1 20 minutes, ECG12 about an hour. A full run takes several hours with 4 workers.
+The acquisition scripts record download verification in `data/STATUS.txt`. `mtmk check-data` checks status and marker files, configured file counts, and incomplete downloads.
 
-## 4. CCD v2 confirmation study
+## Reproduce v1 and the added tasks
 
 ```bash
-git checkout ccd2-prereg                 # the frozen specification (later commits add only fixes, see deviations)
-.venv/bin/mtmk build-confirm             # Georgia, ecg-arrhythmia, UCDDB; labels in separate files
-.venv/bin/mtmk ccd2-run --workers 3      # scores from the saved models; no retraining (about 10 CPU-hours per ECG12 seed)
-.venv/bin/mtmk ccd2-hash                 # compare with results/ccd2/score_hashes.json
-.venv/bin/mtmk ccd2-eval                 # joins labels, primary tests, docs/RESULTS_CCD2_TABLES.md
+.venv/bin/mtmk build --workers 4
+.venv/bin/mtmk run --workers 4 --threads 1
+.venv/bin/mtmk aggregate
+.venv/bin/mtmk reliability
+.venv/bin/mtmk export
+.venv/bin/mtmk pooling
+.venv/bin/mtmk report
+.venv/bin/mtmk plots
 ```
 
-## 4b. Datasets added on 2026-12-12
+Pass task names to commands that accept them to reproduce a subset. `make all` builds, trains, aggregates, checks reference signals, exports, and generates tables and plots. `make multi` runs the added E1multi, E2multi, and E4fit comparisons and the pooling report. Pooling comparisons need completed runs for the base tasks E1 and E2.
+
+Builds write `artifacts/processed/`; training writes `artifacts/runs/` and `artifacts/models/`. Aggregates and report outputs go under `results/` and `docs/`. The commands reuse completed files. Move the affected task's processed files, runs, models, and exports aside if you change its data, configuration, or training recipe.
+
+## Reproduce the CCD v2 studies
+
+Use the scored study's code revision. The tags `ccd2-prereg` and `ccd2-real-prereg` identify the frozen specifications. The [simulated-fault report](RESULTS_CCD2.md) and [graded-fault report](RESULTS_CCD2_REAL.md) document the scored runs and any deviations.
 
 ```bash
-make data-extra                          # PSGWatch, LifeSnaps, Stress-Predict, then PhysioNet sets one at a time, then Wearanize+
-make multi                               # E1multi, E2multi, E4fit; results/pooling.json compares pooled and base models
+.venv/bin/mtmk build-confirm --workers 4
+.venv/bin/mtmk ccd2-run --workers 3 --threads 1
+.venv/bin/mtmk ccd2-real-build --workers 4
+.venv/bin/mtmk ccd2-real-run --workers 2 --threads 1
 ```
 
-DREAMT needs a signed PhysioNet data-use agreement and a `~/.netrc` entry for physionet.org; the data must not be redistributed (D28). physionet.org caps throughput at about 330 KB/s per host, so DREAMT (14 GB) and BIDSleep (6 GB) take most of a day. Run long downloads outside your terminal session, for example `systemd-run --user --unit=mtmk-dl --working-directory=$PWD datasets/physionet_queue.sh dreamt bidsleep`; jobs started with `nohup` from a session that closes are killed with it. Wearanize+ nights are verified and reduced one at a time (0.5 GB kept of 35 GB, D27).
+These commands score using saved v1 models. In a reproduction checkout, preserve copies of `results/ccd2/score_hashes.json` and `results/ccd2_real/score_hashes.json` before running either hash command. Compare the regenerated hashes with the published manifests before joining labels if verifying byte-for-byte reproduction. Run `mtmk ccd2-hash` before `mtmk ccd2-eval` and `mtmk ccd2-real-hash` before `mtmk ccd2-real-eval` when recording a new run. The published hashes identify the original scores.
 
-## 4c. CCD v2 on real sensor faults
+## Reproduce MTMK v2
+
+Complete the v1 build and runs for paired evaluation, and build and score the CCD studies for the ECG confirmation inputs. With the export dependencies installed, run:
 
 ```bash
-git checkout ccd2-real-prereg            # the frozen specification
-.venv/bin/mtmk ccd2-real-build           # Noise Holter (ECG1), CinC 2011 set A (ECG12); grades in separate files
-.venv/bin/mtmk ccd2-real-run --workers 2 # about 10 minutes per ECG1 fold model, 3 minutes per ECG12 seed
-.venv/bin/mtmk ccd2-real-hash            # compare with results/ccd2_real/score_hashes.json
-.venv/bin/mtmk ccd2-real-eval            # refuses changed score files; docs/RESULTS_CCD2_REAL_TABLES.md
+make v2 WORKERS=4 THREADS=1
 ```
 
-## 5. Tests
+The 12-task schedule spans 108 fold/seed jobs. Waveform tasks run serially to limit peak memory. The command aggregates paired results, runs TFLite parity and latency checks, scores the ECG confirmation cohorts, and generates reports and figures. It attempts independent post-training stages even if another stage fails.
 
-```bash
-make lint
-make test        # unit tests, no data needed (CI runs these)
-make test-all    # adds integration tests on the real data and the MIT-BIH detector check
-```
+To resume selected stages, use `mtmk v2-run`, `mtmk v2-aggregate`, or `mtmk v2-export` with task names, followed by `mtmk v2-confirm` and `mtmk v2-report` when their inputs are available. Completed jobs and caches are reused. If an experiment changes its recipe or inputs, move the affected task's `artifacts/runs_v2`, `artifacts/models_v2` (including fold caches), and `artifacts/export_v2` entries aside.
 
-## 6. What is checked automatically
+Export parity uses a 2e-6 absolute tolerance for classification and a 2e-5 absolute tolerance for regression. Physical-unit means and standard deviations also allow a 1e-6 relative tolerance. [Export results](../results/v2/export.json) record the observed errors and latency measurements.
 
-- Tensor contracts, forbidden heads, unit registry and task configs (`tests/test_schema_config.py`).
-- No subject in two of train, validation, test and external sets (asserted in `data.fold_index` and tested on every built task).
-- Scenarios only remove observations (except `stale`), are paired by name, and keep the right number of channels.
-- Every model is under 100k parameters and causal.
-- Signal functions against known inputs, the MIT-BIH detector level, and E4 crop alignment.
-- TFLite parity with PyTorch (`results/export.json`).
+Keep model binaries, checkpoints, dataset values, and row-level predictions local, including restricted DREAMT derivatives. The [decision log](DECISIONS.md#d34-all-models-exported-e1multi-stays-local) and [data card](datasets/dreamt.md) describe the project policy.
 
-## MTMK v2 dual-track benchmark
+## Candidate models for deployment evaluation
 
-After the v1 processed inputs and runs are on disk, install the export
-dependencies and run `make v2`. This runs the configured folds and seeds,
-compares identical held-out windows, converts the edge students to TFLite,
-evaluates ECG confirmation cohorts and generates tables and figures. The
-waveform jobs run individually to keep peak memory within the CPU host's
-budget. A rerun resumes from finished fold/seed results and teacher checkpoints.
+The benchmark evaluates each task independently. A grouped inference system and learned expert weighting remain follow-up experiments. The initial shortlist for those experiments is:
 
-Use `mtmk v2-run`, `mtmk v2-aggregate`, and `mtmk v2-export` with task names
-to reproduce individual steps. The confirmation step requires the frozen
-ECG score files and the corresponding processed confirmation inputs.
-Keep E1multi model artifacts local under D34.
+| Group | Candidates | Target |
+|---|---|---|
+| Sleep | E1, E1eeg | Sleep stages from wearable and PSG inputs, respectively |
+| State and activity | E2, E2act, E2cap | Lab stress, dynamic versus static activity, and four-class free-living behaviour |
+| Personal trends | E4, E4fit | Next-day forecasts in their respective signal units |
+| ECG | ECG12 | Normal-versus-abnormal ECG research label |
 
-The combined run reports all failed post-training stages after trying the
-independent stages. Resume checkpoints are scoped to one data and training
-recipe. Before changing either, move the affected task's `artifacts/runs_v2`
-and `artifacts/models_v2` directories, including its fold caches, out of those
-locations.
-
-For v2 TFLite parity, classification outputs use a 2e-6 absolute tolerance.
-Regression outputs use a 2e-5 absolute tolerance. The physical-unit mean and
-standard deviation also allow a 1e-6 relative tolerance for float32 differences
-that grow with output magnitude. Export reports record the tolerances and
-observed maximum differences.
+E1multi and E2multi support matched pooling comparisons. E3 and ECG1 remain research comparisons given their current baseline gains and class-balanced performance. See the [v1](RESULTS.md) and [v2](RESULTS_V2.md) reports.

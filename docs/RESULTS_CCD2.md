@@ -1,6 +1,6 @@
 # CCD v2 results
 
-Pre-registration: [`PREREGISTRATION_CCD2.md`](PREREGISTRATION_CCD2.md), frozen in commit `9317ad9` (tag `ccd2-prereg`) before any confirmation data were built or scored. Score-file hashes were committed (`472a6de`, `results/ccd2/score_hashes.json`) before any confirmation label was joined. Every number below comes from `results/ccd2/*.json`; the full tables are in [`RESULTS_CCD2_TABLES.md`](RESULTS_CCD2_TABLES.md). The v1 result (1 better, 6 worse, 40 no different, over 47 Holm-corrected tests) is unchanged and is in [`RESULTS.md`](RESULTS.md).
+Pre-registration: [`PREREGISTRATION_CCD2.md`](PREREGISTRATION_CCD2.md), frozen in commit `9317ad9` (tag `ccd2-prereg`) before any confirmation data were built or scored. Score-file hashes were committed (`472a6de`, `results/ccd2/score_hashes.json`) before any confirmation label was joined. Every number below comes from `results/ccd2/*.json`; the full tables are in [`RESULTS_CCD2_TABLES.md`](RESULTS_CCD2_TABLES.md). The [v1 report](RESULTS.md) gives the baseline results across 47 Holm-corrected tests.
 
 ## 1. Primary result
 

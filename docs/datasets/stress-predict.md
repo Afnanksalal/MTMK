@@ -1,5 +1,15 @@
 # Stress-Predict (E2 adapter `stress-predict`)
 
+| At a glance | |
+|---|---|
+| Used for | E2multi, training |
+| Access | Open (GitHub, pinned commit) |
+| Licence | MIT |
+| Download | `./datasets/download_core.sh stress-predict` (needs `git`) |
+| On disk | 0.09 GB |
+| Restrictions | Keep the MIT notice; cite both papers named below. Laboratory stress is a protocol label, not a diagnosis. |
+| Index | [All data cards](README.md), [sources and access](../../datasets/MANIFEST.md), [audit](../../datasets/AUDIT.md) |
+
 Role: E2multi `train`, pooled with WESAD and the wearable-device stress set (`configs/tasks.json`, D26). The adapter is registered as `stress-predict`; `Time_logs.xlsx` is read with `openpyxl`, declared in `pyproject.toml`.
 
 ## Source and licence

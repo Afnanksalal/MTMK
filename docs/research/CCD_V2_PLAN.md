@@ -1,6 +1,14 @@
 # CCD v2 plan (draft for approval, not yet frozen)
 
-Merged from four independent reports in this folder: `literature_selective.md` (Claude Opus 5.5), `design_from_results.md` (GPT-6.2 Sol), `missing_modality_faults.md` (Claude Sonnet 5.5), `red_team.md` (Grok 4.7).
+> **Historical draft (2026-12-12).** This is the proposal written before CCD v2 was frozen. It is not the specification and contains no confirmation evidence. The frozen specification is [`PREREGISTRATION_CCD2.md`](../PREREGISTRATION_CCD2.md) (tag `ccd2-prereg`, commit `9317ad9`); results are in [`RESULTS_CCD2.md`](../RESULTS_CCD2.md) and [`RESULTS_CCD2_REAL.md`](../RESULTS_CCD2_REAL.md); the decisions are D22 and D23 in [`DECISIONS.md`](../DECISIONS.md). The frozen version differs from this draft:
+>
+> - **Primary family:** four tests, {Georgia, Chapman-Shaoxing/Ningbo (`ecg-arrhythmia`)} x {lead I only, stale}. CPSC 2018 was not used. ECG1 held-out faults were not a primary test; held-out fault types became the secondary `heldout_mix` scenario. UCDDB became a secondary sleep check.
+> - **Score:** a SIRC score built from the test-time masking ensemble's confidence and the total-variation distance between zero-fill model A and the C ensemble. Unsupported layouts are routed to A and ranked after every supported window, instead of entering the score as a layout-novelty factor.
+> - **Success rule:** the hypothesis needed all four tests to pass (Holm p < 0.05 and AURC gain >= 0.01).
+>
+> The numbers quoted under "Why v1 failed" are v1 development findings from the four reviews below.
+
+Merged from four independent reports in this folder, each written by a different AI model: [`literature_selective.md`](literature_selective.md) (Claude Opus 5.5), [`design_from_results.md`](design_from_results.md) (GPT-6.2 Sol), [`missing_modality_faults.md`](missing_modality_faults.md) (Claude Sonnet 5.5), [`red_team.md`](red_team.md) (Grok 4.7).
 
 ## Why v1 failed (all four agree)
 
