@@ -41,7 +41,7 @@ TFLite students: 51,875–73,362 parameters; 0.038–1.251 ms median latency per
 
 ![Full-coverage accuracy / MAE by MoE group](docs/figures/v2_accuracy_by_group.png)
 
-![Float32 vs int8 PTQ vs int8 after QAT](docs/figures/v2_int8_comparison.png)
+![Int8 PTQ bake-off across all 12 tasks](docs/figures/v2_int8_comparison.png)
 
 ![Paired accuracy changes between MTMK v1 and v2](docs/figures/v2_vs_v1_accuracy.png)
 
@@ -82,7 +82,7 @@ The pipeline represents missing values with NaN and an explicit mask. Evaluation
 
 - [Deploy](docs/DEPLOY.md) — on-device bundle, ingest, Android app, parity.
 - [MoE](docs/MOE.md) — tiny gates over frozen V2-Distill specialists.
-- [Int8 probe](docs/research/ptq_int8.md) — float32 vs PTQ vs QAT on E2 / E1 / ECG12 (ship stays float32).
+- [Int8 PTQ bake-off](docs/research/ptq_int8.md) — keep int8 for E2/E2cap/E3/E4; everyone else float32 (D39).
 - [Contributing](CONTRIBUTING.md) — development, issue reports, and dataset adapters.
 - [Results JSON](results/) — published aggregate metrics. Generated tables and plots live under [docs](docs/).
 - [Configurations](configs/) — datasets, channels, tasks, and evaluation settings. Implementation: [src/mtmk](src/mtmk/).
