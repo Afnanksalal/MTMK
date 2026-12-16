@@ -1,0 +1,80 @@
+{
+  "E1": {
+    "task": "E1",
+    "method": "V2-Distill-QAT",
+    "fold": 0,
+    "seed": 0,
+    "train": {
+      "epochs": 5,
+      "best_epoch": 1,
+      "val_objective": 1.071223497390747,
+      "lr": 0.0002,
+      "seconds": 37.5
+    },
+    "quant_mode": "int8_ops_float_io",
+    "bytes_float32": 262356,
+    "bytes_int8": 132016,
+    "size_ratio": 0.503194133162573,
+    "float32_after_qat": {
+      "acc": 0.6229508196721312,
+      "n": 2318,
+      "latency_ms_p50": 0.08522853022441268,
+      "latency_ms_p95": 0.1059248053934425
+    },
+    "int8_qat": {
+      "acc": 0.5215703192407247,
+      "n": 2318,
+      "latency_ms_p50": 0.16546499682590365,
+      "latency_ms_p95": 0.17964832950383425
+    },
+    "delta_primary": -0.10138050043140645,
+    "primary_metric": "acc",
+    "pred_agreement": 0.7152717860224331,
+    "max_abs_pred": 0.945654034614563,
+    "ptq_baseline": {
+      "float32_acc": 0.6220880069025022,
+      "int8_acc": 0.5215703192407247,
+      "delta_primary": -0.10051768766177749
+    },
+    "test_windows": 2318
+  },
+  "ECG12": {
+    "task": "ECG12",
+    "method": "V2-Distill-QAT",
+    "fold": 0,
+    "seed": 0,
+    "train": {
+      "epochs": 11,
+      "best_epoch": 7,
+      "val_objective": 0.3262028396129608,
+      "lr": 0.0002,
+      "seconds": 1569.6
+    },
+    "quant_mode": "int8_ops_float_io",
+    "bytes_float32": 335956,
+    "bytes_int8": 157376,
+    "size_ratio": 0.46844229601495435,
+    "float32_after_qat": {
+      "acc": 0.8521779425393883,
+      "n": 2158,
+      "latency_ms_p50": 1.2742120306938887,
+      "latency_ms_p95": 1.394251128658652
+    },
+    "int8_qat": {
+      "acc": 0.5894346617238183,
+      "n": 2158,
+      "latency_ms_p50": 4.264733521267772,
+      "latency_ms_p95": 4.481559438863769
+    },
+    "delta_primary": -0.26274328081556997,
+    "primary_metric": "acc",
+    "pred_agreement": 0.5166821130676552,
+    "max_abs_pred": 0.977634608745575,
+    "ptq_baseline": {
+      "float32_acc": 0.8586654309545876,
+      "int8_acc": 0.577386468952734,
+      "delta_primary": -0.28127896200185354
+    },
+    "test_windows": 2158
+  }
+}

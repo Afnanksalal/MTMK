@@ -2,7 +2,7 @@
 
 This is the model you run on device: one package gates frozen V2-Distill specialists. The router is tiny. No second backbone is trained (D36, D37). Packaging, ingest, and the Android host are in [DEPLOY.md](DEPLOY.md) (D38).
 
-Status: ship package is the default — registry, tiny gates, frozen V2-Distill experts, baselines, CLI (`mtmk moe-train` / `moe-eval`), deploy export, and tests. Research experts need `--research`.
+Status: ship package is the default — registry, tiny gates, frozen V2-Distill experts (float32 by default; int8 PTQ only for E2/E2cap/E3/E4 per D39), baselines, CLI (`mtmk moe-train` / `moe-eval`), deploy export, and tests. Research experts need `--research`.
 
 ## Architecture
 

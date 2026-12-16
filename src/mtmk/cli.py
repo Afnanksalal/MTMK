@@ -206,6 +206,22 @@ def cmd_v2_export(args) -> int:
     return 0
 
 
+def cmd_v2_ptq(args) -> int:
+    from .quantize_v2 import evaluate_tasks
+
+    names = _tasks(args.tasks)  # default: every configured task
+    print(json.dumps(evaluate_tasks(names, fold=args.fold), indent=2))
+    return 0
+
+
+def cmd_v2_qat(args) -> int:
+    from .qat_v2 import evaluate_tasks
+
+    names = _tasks(args.tasks) if args.tasks else ["E1", "ECG12"]
+    print(json.dumps(evaluate_tasks(names, fold=args.fold), indent=2))
+    return 0
+
+
 def cmd_v2_confirm(args) -> int:
     from .confirm_v2 import evaluate
 
@@ -344,6 +360,8 @@ def main(argv: list[str] | None = None) -> int:
         ("v2-run", cmd_v2_run, "train the v2 teacher and both edge students"),
         ("v2-aggregate", cmd_v2_aggregate, "evaluate paired v2 and frozen v1 predictions"),
         ("v2-export", cmd_v2_export, "export and verify distilled v2 TFLite models"),
+        ("v2-ptq", cmd_v2_ptq, "int8 PTQ of V2-Distill TFLite; compare held-out accuracy to float32"),
+        ("v2-qat", cmd_v2_qat, "QAT fine-tune V2-Distill then int8 TFLite (default: E1 ECG12)"),
         ("v2-confirm", cmd_v2_confirm, "score the frozen ECG confirmation cohorts with v2 students"),
         ("v2-report", cmd_v2_report, "render docs/RESULTS_V2_TABLES.md"),
         ("v2-all", cmd_v2_all, "train, evaluate, confirm, export, and report v2"),
@@ -364,6 +382,8 @@ def main(argv: list[str] | None = None) -> int:
                 action="store_true",
                 help="recompute only the primary CCD - C test in existing results",
             )
+        if name in ("v2-ptq", "v2-qat"):
+            sp.add_argument("--fold", type=int, default=0, help="fold whose V2-Distill checkpoint is quantized")
         sp.set_defaults(fn=fn)
     for name, fn, help_ in (
         ("moe-train", cmd_moe_train, "MoE package: train the tiny gates over frozen V2-Distill experts"),

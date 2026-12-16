@@ -55,6 +55,7 @@
   "tasks": {
     "E1": {
       "description": "Sleep stage (wake, light, deep, REM) at the window's last 5-min bin from wearable-like channels",
+      "title": "Wearable sleep staging",
       "input": "E1",
       "kind": "cls",
       "classes": [
@@ -83,6 +84,7 @@
     },
     "E1eeg": {
       "description": "Sleep stage from single-channel EEG band powers, EMG and respiration; Sleep-EDF telemetry as external shift test",
+      "title": "EEG sleep staging",
       "input": "E1eeg",
       "kind": "cls",
       "classes": [
@@ -112,6 +114,7 @@
     },
     "E2": {
       "description": "Lab-induced stress vs baseline from an Empatica E4 wrist device",
+      "title": "Lab stress detection",
       "input": "E2",
       "kind": "cls",
       "classes": [
@@ -145,6 +148,7 @@
     },
     "E2act": {
       "description": "Dynamic vs static daily activity from an Empatica E4 wrist device (PPG-DaLiA)",
+      "title": "Dynamic vs static activity",
       "input": "E2",
       "kind": "cls",
       "classes": [
@@ -177,6 +181,7 @@
     },
     "E2cap": {
       "description": "Free-living behaviour (sleep, sedentary, light, moderate-vigorous) from a wrist accelerometer (CAPTURE-24)",
+      "title": "Free-living behaviour",
       "input": "E2",
       "kind": "cls",
       "classes": [
@@ -207,6 +212,7 @@
     },
     "E3": {
       "description": "HbA1c >= 5.7 percent from up to 30 daily activity scores (adults, NHANES 2011-2014)",
+      "title": "HbA1c risk from activity",
       "input": "E3",
       "kind": "cls",
       "classes": [
@@ -233,6 +239,7 @@
     },
     "E4": {
       "description": "Next-day mean of each observed channel from 7 days of hourly data (NHANES 2011-2014)",
+      "title": "Next-day wearable trends",
       "input": "E4",
       "kind": "reg",
       "datasets": [
@@ -264,6 +271,7 @@
     },
     "ECG12": {
       "description": "Normal vs abnormal 12-lead ECG (PTB-XL superdiagnostic), lead dropout",
+      "title": "12-lead ECG abnormal",
       "input": "ECG12",
       "kind": "cls",
       "classes": [
@@ -320,6 +328,7 @@
     },
     "ECG1": {
       "description": "Single-lead rhythm (normal, AF, other, noisy) from 10 s segments, record-level averaging (CinC 2017)",
+      "title": "Single-lead ECG rhythm",
       "input": "ECG1",
       "kind": "cls",
       "classes": [
@@ -358,6 +367,7 @@
     },
     "E1multi": {
       "description": "Sleep stage (wake, light, deep, REM) at the window's last 5-min bin from wearable-like channels; pooled PSG-scored training (SleepAccel, HMC, DREAMT, Wearanize+), accelerometer-only PSGWatch and Dreem-scored multi-night BIDSleep as external shift tests",
+      "title": "Multi-cohort sleep staging",
       "input": "E1",
       "kind": "cls",
       "classes": [
@@ -399,6 +409,7 @@
     },
     "E2multi": {
       "description": "Lab-induced stress vs baseline from an Empatica E4 wrist device; pooled WESAD, wearable-stress, Stress-Predict",
+      "title": "Multi-cohort stress detection",
       "input": "E2",
       "kind": "cls",
       "classes": [
@@ -433,6 +444,7 @@
     },
     "E4fit": {
       "description": "Next-day mean of each observed channel from 7 days of hourly Fitbit data (LifeSnaps, 71 participants, free-living)",
+      "title": "Next-day Fitbit trends",
       "input": "E4",
       "kind": "reg",
       "datasets": [

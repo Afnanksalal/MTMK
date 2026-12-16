@@ -394,7 +394,7 @@ def v2_edge_specs() -> Path | None:
     plt = _plt()
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.2))
     x = np.arange(len(rows))
-    labels = [r["task"] for r in rows]
+    labels = [config.task_label(r["task"]) for r in rows]
     colors = [GROUP_COLORS.get(r["group"], NS) for r in rows]
     hatch = ["" if r["ship"] else "//" for r in rows]
 
@@ -415,7 +415,7 @@ def v2_edge_specs() -> Path | None:
             ax.axhline(budget, color=SIG, lw=1.0, ls="--", label="D2 budget")
         ax.set_ylabel(ylabel)
         ax.set_xticks(x)
-        ax.set_xticklabels(labels, rotation=55, ha="right", fontsize=7)
+        ax.set_xticklabels(labels, rotation=55, ha="right", fontsize=6)
 
     axes[2].scatter(x, p95, color="black", s=10, zorder=3, label="p95")
     axes[2].set_yscale("log")
@@ -526,7 +526,7 @@ def v2_accuracy_by_group() -> Path | None:
             marker = "o" if r["ship"] else "D"
             ax.plot(r["mean"], yi, marker, color=col, ms=5, markeredgecolor="black", markeredgewidth=0.4)
         ax.set_yticks(y)
-        ax.set_yticklabels([r["task"] for r in rows])
+        ax.set_yticklabels([config.task_label(r["task"]) for r in rows], fontsize=7)
         ax.set_xlabel(xlabel)
         ax.set_title(title, fontsize=9)
         if xlim:
@@ -566,6 +566,65 @@ def v2_accuracy_by_group() -> Path | None:
     return _save(fig, "v2_accuracy_by_group.png")
 
 
+def v2_int8_comparison() -> Path | None:
+    """Float32 vs int8 PTQ accuracy/MAE delta and size for every V2-Distill task."""
+    ptq = _load("v2/ptq_int8.json")
+    if not ptq:
+        return None
+    # Task config order when available; otherwise sorted keys.
+    try:
+        order = [t for t in config.task_names() if t in ptq]
+    except Exception:
+        order = sorted(ptq)
+    if not order:
+        return None
+
+    plt = _plt()
+    fig, (ax_delta, ax_size) = plt.subplots(1, 2, figsize=(max(8.5, 0.55 * len(order) + 3.5), 3.4))
+    x = np.arange(len(order))
+    deltas, colors = [], []
+    for t in order:
+        d = ptq[t]["delta_primary"]
+        # Classification: Δacc (higher better). Regression: −Δmae so "up" still means better.
+        if ptq[t]["primary_metric"] == "mae":
+            d = -d
+        deltas.append(d)
+        colors.append(BETTER if d >= -0.01 else (NS if d >= -0.02 else SIG))
+
+    ax_delta.bar(x, deltas, color=colors, edgecolor="black", lw=0.4)
+    ax_delta.axhline(0, color="black", lw=0.8)
+    ax_delta.axhline(-0.01, color=NS, lw=0.7, ls="--")
+    labels = [config.task_label(t) for t in order]
+    ax_delta.set_xticks(x)
+    ax_delta.set_xticklabels(labels, rotation=55, ha="right", fontsize=7)
+    ax_delta.set_ylabel("quality vs float32 (fold 0)\nΔacc or −ΔMAE")
+    ax_delta.set_title("Int8 PTQ quality change", fontsize=9)
+    for xi, d in enumerate(deltas):
+        va = "bottom" if d >= 0 else "top"
+        ax_delta.text(xi, d + (0.008 if d >= 0 else -0.012), f"{d:+.0%}", ha="center", va=va, fontsize=6)
+
+    kib_f = [ptq[t]["bytes_float32"] / 1024 for t in order]
+    kib_q = [ptq[t]["bytes_int8"] / 1024 for t in order]
+    w = 0.38
+    ax_size.bar(x - w / 2, kib_f, w, color=COLORS["C"], edgecolor="black", lw=0.4, label="float32")
+    ax_size.bar(x + w / 2, kib_q, w, color="#fdae61", edgecolor="black", lw=0.4, label="int8 PTQ")
+    ax_size.set_xticks(x)
+    ax_size.set_xticklabels(labels, rotation=55, ha="right", fontsize=7)
+    ax_size.set_ylabel("TFLite size (KiB)")
+    ax_size.set_title("Footprint (~½ with int8)", fontsize=9)
+    ax_size.legend(frameon=False, fontsize=7)
+
+    from .quantize_v2 import PTQ_KEEP
+
+    n_keep = sum(1 for t in order if t in PTQ_KEEP)
+    fig.suptitle(
+        f"V2-Distill int8 PTQ (fold 0): keep int8 for {n_keep} OK/soft tasks; others stay float32",
+        y=1.02,
+    )
+    fig.tight_layout()
+    return _save(fig, "v2_int8_comparison.png")
+
+
 FIGURES: dict[str, Callable[[], Path | None]] = {
     "ccd1_primary_family": ccd1_family,
     "ccd2_primary": ccd2_primary,
@@ -581,6 +640,7 @@ FIGURES: dict[str, Callable[[], Path | None]] = {
     "v2_edge_specs": v2_edge_specs,
     "v2_edge_by_group": v2_edge_by_group,
     "v2_accuracy_by_group": v2_accuracy_by_group,
+    "v2_int8_comparison": v2_int8_comparison,
 }
 
 

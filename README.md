@@ -35,11 +35,13 @@ cd mobile/android && ./gradlew installDebug   # see mobile/android/README.md
 | [CCD v2, graded faults](docs/RESULTS_CCD2_REAL.md) | The method met 1 of 3 pre-registered tests. The fraction of missing input values ranked unacceptable recordings better on CinC 2011. |
 | [MTMK v2](docs/RESULTS_V2.md) | Distilled students: wearable sleep 58.2%→61.4%, PTB-XL 83.3%→85.7% (exploratory paired). |
 
-TFLite students: 51,875–73,362 parameters; 0.038–1.251 ms median latency per window on one CPU thread (reference host). [Paired tables](docs/RESULTS_V2_TABLES.md), [edge specs by group](docs/figures/v2_edge_specs.png), [group rollup](docs/figures/v2_edge_by_group.png), [accuracy by group](docs/figures/v2_accuracy_by_group.png), [progression chart](docs/figures/v2_model_progression.png).
+TFLite students: 51,875–73,362 parameters; 0.038–1.251 ms median latency per window on one CPU thread (reference host). Specialists default to **float32**; int8 PTQ is kept only for lab stress / free-living behaviour / HbA1c risk / next-day NHANES trends after the fold-0 bake-off ([comparison](docs/figures/v2_int8_comparison.png), [note](docs/research/ptq_int8.md)). [Paired tables](docs/RESULTS_V2_TABLES.md), [edge specs by group](docs/figures/v2_edge_specs.png), [group rollup](docs/figures/v2_edge_by_group.png), [accuracy by group](docs/figures/v2_accuracy_by_group.png), [progression chart](docs/figures/v2_model_progression.png).
 
 ![Edge params, size, and latency by MoE group](docs/figures/v2_edge_specs.png)
 
 ![Full-coverage accuracy / MAE by MoE group](docs/figures/v2_accuracy_by_group.png)
+
+![Float32 vs int8 PTQ vs int8 after QAT](docs/figures/v2_int8_comparison.png)
 
 ![Paired accuracy changes between MTMK v1 and v2](docs/figures/v2_vs_v1_accuracy.png)
 
@@ -59,20 +61,20 @@ For TFLite/ONNX export and deploy parity checks, also install `.[export]` (Tenso
 
 ## Tasks
 
-| Task | Input | Target | Datasets | Ship |
-|---|---|---|---|---|
-| E1 | `[120, 8]` wearable features | Four sleep stages | SleepAccel, HMC | yes |
-| E1eeg | `[120, 8]` PSG features | Four sleep stages | Sleep-EDF cassette, telemetry external | yes |
-| E1multi | Same as E1 | Four sleep stages | SleepAccel, HMC, DREAMT, Wearanize+, with PSGWatch and BIDSleep external | research |
-| E2 | `[24, 7]` wearable features | Lab stress vs non-stress | WESAD, wearable-device stress | yes |
-| E2multi | Same as E2 | Lab stress vs non-stress | E2 datasets and Stress-Predict | research |
-| E2act | `[24, 7]` wearable features | Dynamic vs static activity | PPG-DaLiA | yes |
-| E2cap | `[24, 7]` wearable features | Sleep, sedentary, light, or moderate-to-vigorous activity | CAPTURE-24 | yes |
-| E3 | `[30, 1]` daily activity score | Adult HbA1c group at the 5.7% threshold | NHANES 2011–2014 | research |
-| E4 | `[168, 6]` hourly features | Next-day channel means | NHANES 2011–2014 | yes |
-| E4fit | Same shape as E4, Fitbit units | Next-day channel means | LifeSnaps | yes |
-| ECG1 | `[900, 1]` waveform | Normal, AF, other, or noisy | CinC 2017 | research |
-| ECG12 | `[1000, 12]` waveform | Normal vs abnormal ECG label | PTB-XL | yes |
+| Task | Id | Input | Target | Datasets | Ship |
+|---|---|---|---|---|---|
+| Wearable sleep staging | E1 | `[120, 8]` wearable features | Four sleep stages | SleepAccel, HMC | yes |
+| EEG sleep staging | E1eeg | `[120, 8]` PSG features | Four sleep stages | Sleep-EDF cassette, telemetry external | yes |
+| Multi-cohort sleep staging | E1multi | Same as E1 | Four sleep stages | SleepAccel, HMC, DREAMT, Wearanize+, with PSGWatch and BIDSleep external | research |
+| Lab stress detection | E2 | `[24, 7]` wearable features | Lab stress vs non-stress | WESAD, wearable-device stress | yes |
+| Multi-cohort stress detection | E2multi | Same as E2 | Lab stress vs non-stress | E2 datasets and Stress-Predict | research |
+| Dynamic vs static activity | E2act | `[24, 7]` wearable features | Dynamic vs static activity | PPG-DaLiA | yes |
+| Free-living behaviour | E2cap | `[24, 7]` wearable features | Sleep, sedentary, light, or moderate-to-vigorous activity | CAPTURE-24 | yes |
+| HbA1c risk from activity | E3 | `[30, 1]` daily activity score | Adult HbA1c group at the 5.7% threshold | NHANES 2011–2014 | research |
+| Next-day wearable trends | E4 | `[168, 6]` hourly features | Next-day channel means | NHANES 2011–2014 | yes |
+| Next-day Fitbit trends | E4fit | Same shape as E4, Fitbit units | Next-day channel means | LifeSnaps | yes |
+| Single-lead ECG rhythm | ECG1 | `[900, 1]` waveform | Normal, AF, other, or noisy | CinC 2017 | research |
+| 12-lead ECG abnormal | ECG12 | `[1000, 12]` waveform | Normal vs abnormal ECG label | PTB-XL | yes |
 
 The pipeline represents missing values with NaN and an explicit mask. Evaluation uses subject-grouped splits and paired sensor-loss scenarios. The [design](docs/DESIGN.md) describes the tensor contracts, and the [methods](docs/METHODS.md) describe processing, training, and statistical analysis.
 
@@ -80,6 +82,7 @@ The pipeline represents missing values with NaN and an explicit mask. Evaluation
 
 - [Deploy](docs/DEPLOY.md) — on-device bundle, ingest, Android app, parity.
 - [MoE](docs/MOE.md) — tiny gates over frozen V2-Distill specialists.
+- [Int8 probe](docs/research/ptq_int8.md) — float32 vs PTQ vs QAT on E2 / E1 / ECG12 (ship stays float32).
 - [Contributing](CONTRIBUTING.md) — development, issue reports, and dataset adapters.
 - [Results JSON](results/) — published aggregate metrics. Generated tables and plots live under [docs](docs/).
 - [Configurations](configs/) — datasets, channels, tasks, and evaluation settings. Implementation: [src/mtmk](src/mtmk/).

@@ -71,6 +71,21 @@ Negative differences indicate lower selective risk.
 
 The E1multi export is local under D34.
 
+## Int8 PTQ (fold 0 bake-off)
+
+Calibrated int8 on all 12 V2-Distill exports; **keep int8 only for OK/soft tasks, float32 for the rest** (D39). Numbers: [ptq_int8.json](../results/v2/ptq_int8.json). Write-up: [research/ptq_int8.md](research/ptq_int8.md).
+
+**Keep int8:** lab stress (E2), free-living behaviour (E2cap), HbA1c risk (E3), next-day wearable trends (E4, soft). **Stay float32:** sleep heads, E2act/E2multi, both ECG, E4fit.
+
+| Task | Id | Metric | Float32 | Int8 PTQ | Δ | Keep |
+|---|---|---|---:|---:|---:|---|
+| Lab stress detection | E2 | acc | 0.827 | 0.832 | +0.5 pp | int8 |
+| Free-living behaviour | E2cap | acc | 0.858 | 0.855 | −0.3 pp | int8 |
+| HbA1c risk from activity | E3 | acc | 0.644 | 0.644 | 0.0 pp | int8 |
+| Next-day wearable trends | E4 | mae | 0.911 | 0.961 | +0.050 | int8 (soft) |
+
+![Int8 PTQ quality change across all 12 tasks](figures/v2_int8_comparison.png)
+
 ## ECG confirmation
 
 The [confirmation results](../results/v2/confirmation.json) cover diagnostic readout errors under simulated faults and alignment of deferral scores with real sensor-fault grades. These are retrospective comparisons on the CCD cohorts.
@@ -85,3 +100,4 @@ The [confirmation results](../results/v2/confirmation.json) cover diagnostic rea
 - [Edge params, size, and latency by task](figures/v2_edge_specs.png)
 - [Edge budgets rolled up by MoE group](figures/v2_edge_by_group.png)
 - [Full-coverage accuracy / MAE by MoE group](figures/v2_accuracy_by_group.png)
+- [Int8 PTQ / QAT comparison](figures/v2_int8_comparison.png)

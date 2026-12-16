@@ -74,6 +74,16 @@ To resume selected stages, use `mtmk v2-run`, `mtmk v2-aggregate`, or `mtmk v2-e
 
 Export parity uses a 2e-6 absolute tolerance for classification and a 2e-5 absolute tolerance for regression. Physical-unit means and standard deviations also allow a 1e-6 relative tolerance. [Export results](../results/v2/export.json) record the observed errors and latency measurements.
 
+Optional int8 PTQ on **all** frozen V2-Distill exports (fold 0 by default; needs `.[export]` and processed data):
+
+```bash
+.venv/bin/mtmk v2-ptq --fold 0              # every task
+.venv/bin/mtmk v2-qat E1 ECG12 --fold 0     # optional; did not recover PTQ failures
+.venv/bin/mtmk plots v2_int8_comparison
+```
+
+Results: [ptq_int8.json](../results/v2/ptq_int8.json), [write-up](research/ptq_int8.md). Keep int8 only for E2 / E2cap / E3 / E4; all other specialists stay float32 (D39).
+
 Keep model binaries, checkpoints, dataset values, and row-level predictions local, including restricted DREAMT derivatives. The [decision log](DECISIONS.md#d34-all-models-exported-e1multi-stays-local) and [data card](datasets/dreamt.md) describe the project policy.
 
 ## Deploy shortlist (on-device package)

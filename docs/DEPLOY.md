@@ -116,6 +116,8 @@ Recorded in `manifest.json` `parity` on `deploy-export`.
 | Android LiteRT vs `deploy-predict` | Same tolerances; group / specialist / class match (device run) |
 | Edge budget (D2) | &lt;100k params and &lt;10 ms / window / specialist on one CPU thread |
 
+Default specialists are **float32 TFLite**. Fold-0 PTQ bake-off: keep int8 only for E2 / E2cap / E3 / E4; sleep, ECG, E2act/E2multi, and E4fit stay float32 ([ptq_int8.md](research/ptq_int8.md), D39). Failed-task int8 exports are not kept.
+
 ## What is not shipped
 
 - Research heads E1multi, E2multi, E3, ECG1

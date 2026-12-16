@@ -35,6 +35,7 @@ def test_missing_results_skip_the_figure(out, tmp_path, monkeypatch):
         "v2_edge_specs",
         "v2_edge_by_group",
         "v2_accuracy_by_group",
+        "v2_int8_comparison",
     ):
         assert plots.render([name]) == {name: None}
     assert not list(out.glob("*.png"))
